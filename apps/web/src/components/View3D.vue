@@ -59,6 +59,23 @@ function addRoom(r: PlacedRoom) {
   const ce = new THREE.Mesh(new THREE.ShapeGeometry(shape), ceilMat);
   ce.rotation.x = Math.PI / 2; ce.position.y = H * M; ce.castShadow = true; ce.receiveShadow = true;
   content.add(ce);
+  // corners: a wall block sits outside its wall line, so at an outside corner it must run on
+  // by the wall thickness to meet its neighbour, and at an inside corner stop short of it
+  const n = r.walls.length;
+  const unit = (w: PlacedRoom['walls'][number]) => { const l = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1; return { x: (w.b.x - w.a.x) / l, y: (w.b.y - w.a.y) / l }; };
+  r.walls.forEach((w, i) => {
+    const d = unit(w), prev = unit(r.walls[(i - 1 + n) % n]!), next = unit(r.walls[(i + 1) % n]!);
+    const turn = (v: { x: number; y: number }) => v.x * w.inward.x + v.y * w.inward.y;
+    // the next wall heading into the room means an outside corner at this wall's end; the previous wall
+    // arriving from the room side means one at its start
+    const endExt = turn(next) > 0.5 ? T : turn(next) < -0.5 ? -T : 0;
+    const startExt = turn(prev) < -0.5 ? T : turn(prev) > 0.5 ? -T : 0;
+    const k = w.pieces.length;
+    w.pieces.forEach((pc, j) => {
+      if (j === 0) pc.a = { x: pc.a.x - d.x * startExt, y: pc.a.y - d.y * startExt };
+      if (j === k - 1) pc.b = { x: pc.b.x + d.x * endExt, y: pc.b.y + d.y * endExt };
+    });
+  });
   for (const w of r.walls) {
     const out = { x: -w.inward.x, y: -w.inward.y };
     for (const p of w.pieces) {
