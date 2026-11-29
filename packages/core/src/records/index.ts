@@ -1,5 +1,5 @@
 import type { Id } from '../util/ids.js';
-import { FORMAT, type Level, type Measurement, type PlacedObject, type Project, type Room, type Segment, type Wall } from '../schema/types.js';
+import { FORMAT, type Level, type Measurement, type PlacedObject, type Project, type Room, type Segment, type Snapshot, type Wall } from '../schema/types.js';
 
 /*
  * Homes ⇄ flat records, one per home, level, room, wall, segment, measurement and object.
@@ -7,7 +7,7 @@ import { FORMAT, type Level, type Measurement, type PlacedObject, type Project, 
  * (home, parent, order); everything else is the private part, sealed when the bucket has a key.
  */
 
-export const COLLECTIONS = ['homes', 'levels', 'rooms', 'walls', 'segments', 'measurements', 'objects'] as const;
+export const COLLECTIONS = ['homes', 'levels', 'rooms', 'walls', 'segments', 'measurements', 'objects', 'snapshots'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 
 export interface Public { home: Id; parent?: Id; order?: string; }
@@ -31,6 +31,7 @@ export function toRecords(p: Project): SyncRecord[] {
     ...p.segments.map((x) => split(h, 'segments', x.kind, x)),
     ...p.measurements.map((x) => split(h, 'measurements', x.target.kind, x)),
     ...p.objects.map((x) => split(h, 'objects', x.def.split('@')[0]!, x)),
+    ...(p.snapshots ?? []).map((x) => split(h, 'snapshots', 'snapshot', x)),
   ];
 }
 
@@ -63,11 +64,12 @@ export function fromRecords(recs: SyncRecord[]): { homes: Project[]; loose: Sync
       case 'segments': p.segments.push(join<Segment>(r)); break;
       case 'measurements': p.measurements.push(join<Measurement>(r)); break;
       case 'objects': p.objects.push(join<PlacedObject>(r)); break;
+      case 'snapshots': (p.snapshots ??= []).push(join<Snapshot>(r)); break;
       default: loose.push(r);
     }
   }
   const byId = (a: { id: Id }, b: { id: Id }) => (a.id < b.id ? -1 : 1);
-  for (const p of homes.values()) for (const k of ['levels', 'rooms', 'walls', 'segments', 'measurements', 'objects'] as const) (p[k] as { id: Id }[]).sort(byId);
+  for (const p of homes.values()) for (const k of ['levels', 'rooms', 'walls', 'segments', 'measurements', 'objects', 'snapshots'] as const) (p[k] as { id: Id }[] | undefined)?.sort(byId);
   return { homes: [...homes.values()], loose };
 }
 

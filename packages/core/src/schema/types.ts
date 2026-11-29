@@ -19,6 +19,8 @@ export interface Project {
   segments: Segment[];
   measurements: Measurement[];
   objects: PlacedObject[];
+  /** Saved arrangements of a room's items. */
+  snapshots?: Snapshot[];
   /** The user's own or imported definitions. Built-ins are not copied in. */
   defs?: unknown[];
 }
@@ -40,6 +42,8 @@ export interface Room {
   name: string;
   /** Where the room sits on its level in the Floor view; corner of the first wall. */
   place: { x: Mm; y: Mm; rot: 0 | 90 | 180 | 270 };
+  /** "Layout done": walls and openings are locked; the room is for arranging items. */
+  locked?: boolean;
 }
 
 /**
@@ -141,4 +145,23 @@ export interface PlanSnapshot {
   /** Height of the body and its bottom above the floor, for the 3D fallback box. */
   heightMm: Mm;
   elevMm: Mm;
+}
+
+/**
+ * A saved arrangement of one room's items: the items as they were, their measured
+ * distances, and where each sat (so a restore can still place an item if a wall it was
+ * anchored to has since been redrawn). Walls are not part of it.
+ */
+export interface Snapshot {
+  id: Id;
+  parent: Id; // room
+  order: string;
+  name: string;
+  /** ISO time it was saved. */
+  at: string;
+  objects: PlacedObject[];
+  /** Offset readings of those items. */
+  offsets: Measurement[];
+  /** Item id → centre in room mm when saved. */
+  centres: Record<Id, { x: Mm; y: Mm }>;
 }

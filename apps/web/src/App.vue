@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { addCove, addLevel, addObject, setLayer, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
 import { useStore } from './lib/store';
 import { registry } from './lib/defs';
@@ -8,6 +8,7 @@ import FloorView from './components/FloorView.vue';
 const View3D = defineAsyncComponent(() => import('./components/View3D.vue'));
 import WallsPanel from './components/WallsPanel.vue';
 import ItemsPanel from './components/ItemsPanel.vue';
+import SnapshotsPanel from './components/SnapshotsPanel.vue';
 import SyncDialog from './components/SyncDialog.vue';
 import DataDialog from './components/DataDialog.vue';
 import NewRoom from './components/NewRoom.vue';
@@ -50,6 +51,16 @@ function createRoom(name: string, sides: Side[] | 'draw', measured: boolean) {
   st.select(st.homeId, st.levelId, id);
   st.view = 'plan';
 }
+/* "Layout done": walls are measured once; after that the room is for arranging items */
+const locked = computed(() => !!st.room?.locked);
+function setLocked(v: boolean) {
+  const r = st.room;
+  if (!r) return;
+  st.edit((p) => { const x = p.rooms.find((y) => y.id === r.id); if (x) { if (v) x.locked = true; else delete x.locked; } });
+  if (v) { tab.value = 'items'; selWall.value = null; say('Layout locked. Walls and openings stay as they are; arrange items freely.'); }
+  else tab.value = 'walls';
+}
+watch(() => st.room?.id, () => { if (st.room?.locked) tab.value = 'items'; });
 function redraw() { drawing.value = null; mode.value = 'draw'; st.view = 'plan'; }
 function drawn(sides: Side[] | null) {
   if (!sides) { say("That didn't read as a closed outline with square corners. Try again, a bit slower."); return; }
@@ -157,7 +168,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           </div>
           <div class="fig">
             <template v-if="st.view === 'plan'">
-              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" :can-rotate="rotations.length > 1" @act="itemAct" @wall="(id) => { selWall = id; if (id) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" />
+              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" :can-rotate="rotations.length > 1" @act="itemAct" @wall="(id) => { selWall = id; if (id && !locked) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" />
               <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
             </template>
             <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
@@ -166,18 +177,25 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           </div>
           <div v-if="st.room && st.view === 'plan'" class="acts">
             <button class="btn" @click="renameRoom">Rename room</button>
-            <button class="btn" @click="redraw">Redraw outline</button>
+            <button v-if="!locked" class="btn" @click="redraw">Redraw outline</button>
+            <button class="btn" :aria-pressed="locked" @click="setLocked(!locked)">{{ locked ? '🔒 Layout done' : 'Layout done' }}</button>
             <button class="btn" @click="addCoveLights">+ Cove lighting</button>
             <button class="btn warn" @click="deleteRoom">Delete room</button>
           </div>
         </section>
         <aside v-if="st.room" class="right">
           <div class="tabs" role="tablist">
-            <button role="tab" :aria-selected="tab === 'walls'" @click="tab = 'walls'">Walls &amp; openings</button>
+            <button role="tab" :aria-selected="tab === 'walls'" @click="tab = 'walls'">{{ locked ? '🔒 ' : '' }}Walls &amp; openings</button>
             <button role="tab" :aria-selected="tab === 'items'" @click="tab = 'items'">Items <small v-if="st.findings.some((f) => !f.ok && f.room === st.room?.id)" class="badge">!</small></button>
           </div>
-          <WallsPanel v-if="tab === 'walls'" :sel-wall="selWall" @wall="(id) => (selWall = id)" />
-          <ItemsPanel v-else :sel-obj="selObj" @obj="(id) => (selObj = id)" @place="startPlace" />
+          <template v-if="tab === 'walls'">
+            <p v-if="locked" class="locked">Layout done: walls and openings are locked. <button class="link" @click="setLocked(false)">Unlock to change them</button></p>
+            <fieldset :disabled="locked" class="plain"><WallsPanel :sel-wall="selWall" @wall="(id) => (selWall = id)" /></fieldset>
+          </template>
+          <template v-else>
+            <SnapshotsPanel @say="say" />
+            <ItemsPanel :sel-obj="selObj" @obj="(id) => (selObj = id)" @place="startPlace" />
+          </template>
           <p class="note store">Saved on this device{{ st.syncCfg ? ' and synced' : '' }}.</p>
         </aside>
       </div>
@@ -216,6 +234,10 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .views button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .fig { position: relative; height: min(64vh, 560px); min-height: 320px; }
 .modebar { position: absolute; left: 8px; bottom: 44px; display: flex; gap: 8px; align-items: center; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
+.locked { font-size: 13px; background: var(--soft); border-radius: 9px; padding: 8px 10px; margin: 4px 0 8px; }
+.link { border: 0; background: none; color: var(--blue); cursor: pointer; font: inherit; padding: 0; }
+.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
+.plain:disabled { opacity: .75; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 8px 0; }
 .tabs button { border: 0; background: none; color: var(--mut); padding: 8px 10px; cursor: pointer; font: 600 14px Inter, sans-serif; border-bottom: 2px solid transparent; }

@@ -43,6 +43,13 @@ piece type. Older data that has one is converted on import and on load (`unfoldN
 wall splits around the nook, its width and depth become wall readings, and an end-to-end
 reading of the old wall becomes a run over the walls on that line.
 
+## Snapshots and the layout lock
+
+A room can be marked `locked` ("layout done"): walls and openings are measured once, and
+from then on the room is for arranging items. A **snapshot** saves one room's items only:
+copies of the items, their measured distances, and each item's centre when saved, so a restore
+can still place an item whose wall was redrawn since. Restoring replaces the room's items.
+
 ## Derived data
 
 Solved lengths, coordinates and check results are computed, never stored as truth.
@@ -65,6 +72,7 @@ header height (the top of its mouth) has no place yet and is dropped. The sample
 | segments | segment kind | segment id | `{home, parent, order}` | the rest |
 | measurements | target kind | reading id | `{home}` | target, value, source, time, note |
 | objects | definition id | object id | `{home, parent, order}` | the rest, snapshot included |
+| snapshots | `snapshot` | snapshot id | `{home, parent, order}` | name, time, items, distances, centres |
 
 A device syncs by comparing each record with its replica's copy (what it last synced): it puts
 what changed locally, deletes what was removed locally, then pushes and pulls. Newest wins per

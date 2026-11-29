@@ -1,6 +1,6 @@
 import { keyBetween, uuidv7, type Id, type IdFactory } from '../util/ids.js';
 import type { Mm } from '../units/index.js';
-import { FORMAT, type Anchor, type Level, type MeasureTarget, type ParamValue, type PlacedObject, type Project, type Room, type Segment, type SegmentKind, type Wall } from '../schema/types.js';
+import { FORMAT, type Anchor, type Level, type MeasureTarget, type ParamValue, type PlacedObject, type Project, type Room, type Segment, type SegmentKind, type Snapshot, type Wall } from '../schema/types.js';
 import { roomView, targetIds, targetKey } from '../model/index.js';
 import { layout, minAlong, pose, type Pt } from '../model/geometry.js';
 import { solve } from '../solver/index.js';
@@ -97,6 +97,7 @@ export function removeRoom(p: Project, room: Id) {
   const objs = new Set(p.objects.filter((o) => o.parent === room).map((o) => o.id));
   p.objects = p.objects.filter((o) => o.parent !== room);
   p.rooms = p.rooms.filter((r) => r.id !== room);
+  if (p.snapshots) p.snapshots = p.snapshots.filter((s) => s.parent !== room);
   p.measurements = p.measurements.filter((m) => !targetIds(m.target).some((x) => objs.has(x) || x === room));
 }
 
@@ -245,6 +246,8 @@ export function moveObject(p: Project, obj: Id, at: Pt) {
   if (!o) return;
   p.measurements = p.measurements.filter((m) => !(m.target.kind === 'offset' && m.target.id === obj));
   anchorAt(p, o, at, o.anchors[0].ref);
+  // dragged furniture that ends within 5 cm of a wall goes flat against it
+  if (o.anchors[0].ref === 'edge') for (const a of o.anchors) if (Math.abs(a.estMm) < 50) a.estMm = 0;
 }
 
 function anchorAt(p: Project, o: PlacedObject, at: Pt, ref: Anchor['ref']) {
@@ -316,4 +319,55 @@ export function runThrough(p: Project, room: Id, wall: Id): Id[] | null {
   };
   const all = [...walk(-1).reverse(), wall, ...walk(1)];
   return all.length < 2 ? null : all;
+}
+
+/* ---------- snapshots: saved arrangements of a room's items ---------- */
+
+const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/** Save the room's items as they are now. */
+export function saveSnapshot(p: Project, room: Id, name: string, now = new Date()): Snapshot {
+  const v = roomView(p, room), L = layout(v, solve(v, p.settings.toleranceMm));
+  const objects = p.objects.filter((o) => o.parent === room);
+  const kept = new Set(objects.map((o) => o.id));
+  const centres: Snapshot['centres'] = {};
+  for (const o of objects) { const ps = pose(o, v, L); if (ps) centres[o.id] = { x: Math.round(ps.centre.x), y: Math.round(ps.centre.y) }; }
+  const mine = (p.snapshots ?? []).filter((s) => s.parent === room);
+  const s: Snapshot = {
+    id: ids(), parent: room, order: keyBetween(lastOrder(mine), undefined), name, at: now.toISOString(),
+    objects: copy(objects),
+    offsets: copy(p.measurements.filter((m) => m.target.kind === 'offset' && kept.has(m.target.id))),
+    centres,
+  };
+  (p.snapshots ??= []).push(s);
+  return s;
+}
+
+/**
+ * Put the room's items back as they were in a snapshot: today's items and their distances
+ * go, the saved ones return with their own ids. An item anchored to a wall that no longer
+ * exists is placed where it was saved, against today's walls.
+ */
+export function restoreSnapshot(p: Project, snap: Id): number {
+  const s = p.snapshots?.find((x) => x.id === snap);
+  if (!s) return 0;
+  const room = s.parent;
+  const gone = new Set(p.objects.filter((o) => o.parent === room).map((o) => o.id));
+  p.objects = p.objects.filter((o) => o.parent !== room);
+  p.measurements = p.measurements.filter((m) => !(m.target.kind === 'offset' && gone.has(m.target.id)));
+  const walls = new Set(p.walls.filter((w) => w.parent === room).map((w) => w.id));
+  for (const o of copy(s.objects)) {
+    p.objects.push(o);
+    if (o.anchors.every((a) => walls.has(a.wall))) continue;
+    const c = s.centres[o.id];
+    if (c) moveObject(p, o.id, c);
+  }
+  // measured distances come back for items whose walls are all still there
+  const intact = new Set(s.objects.filter((o) => o.anchors.every((a) => walls.has(a.wall))).map((o) => o.id));
+  for (const m of copy(s.offsets)) if (m.target.kind === 'offset' && intact.has(m.target.id)) p.measurements.push(m);
+  return s.objects.length;
+}
+
+export function removeSnapshot(p: Project, snap: Id) {
+  if (p.snapshots) p.snapshots = p.snapshots.filter((s) => s.id !== snap);
 }
