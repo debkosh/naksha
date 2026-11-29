@@ -8,7 +8,11 @@ import lamp from './defs/light.lamp.json' with { type: 'json' };
 import box from './defs/furniture.box.json' with { type: 'json' };
 import tv from './defs/tv.wall.json' with { type: 'json' };
 import plant from './defs/decor.plant.json' with { type: 'json' };
+import sofa from './defs/sofa.modern.json' with { type: 'json' };
+import rocker from './defs/chair.rocking.json' with { type: 'json' };
+import tvunit from './defs/storage.tvunit.json' with { type: 'json' };
+import shoes from './defs/storage.shoecabinet.json' with { type: 'json' };
 import clearance from './rules/clearance.json' with { type: 'json' };
 
-export const defs = [fan, pendantBase, pendantLinear, light, point, strip, lamp, box, tv, plant];
+export const defs = [fan, pendantBase, pendantLinear, light, point, strip, lamp, box, tv, plant, sofa, rocker, tvunit, shoes];
 export const rules = [...clearance];

@@ -120,6 +120,102 @@ function furniture(o: Item, g: THREE.Group) {
   }
 }
 
+/** A tapered leg: thicker at the top. */
+function leg(g: THREE.Group, top: number, bottom: number, h: number, x: number, z: number, m: THREE.Material, tilt = 0) {
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(top * M, bottom * M, h * M, 12), m);
+  c.position.set(x * M, (h / 2) * M, z * M);
+  if (tilt) { c.rotation.z = x > 0 ? -tilt : tilt; c.rotation.x = z > 0 ? tilt : -tilt; }
+  g.add(c);
+}
+function button(g: THREE.Group, x: number, y: number, z: number, m: THREE.Material) {
+  const s = new THREE.Mesh(new THREE.SphereGeometry(9 * M, 8, 6), m);
+  s.position.set(x * M, y * M, z * M);
+  g.add(s);
+}
+
+/** Upholstered sofa: square arms, a seat cushion per seat, tufted back cushions, tapered legs. */
+function sofa(p: Record<string, unknown>, g: THREE.Group) {
+  const w = num(p.width, 1829), d = num(p.depth, 813), h = num(p.height, 889), seatH = num(p.seatH, 457), sd = num(p.seatDepth, 559);
+  const armW = num(p.armW, 150), armH = num(p.armH, 610), legH = num(p.legH, 110), n = Math.max(1, Math.round(num(p.seats, 3)));
+  const fab = tint(hex(p.color, '#d9ccb6'), 0.95), legs = tint(hex(p.legColor, '#3a2a1e'), 0.5);
+  const dark = tint(new THREE.Color(hex(p.color, '#d9ccb6')).multiplyScalar(0.72).getHexString().replace(/^/, '#'), 0.95);
+  const cushT = 140, baseTop = seatH - cushT, backT = d - sd;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(g, 22, 14, legH, sx * (w / 2 - 70), sz * (d / 2 - 70), legs);
+  box(g, w, baseTop - legH, d, 0, legH + (baseTop - legH) / 2, 0, fab); // base
+  for (const sx of [-1, 1]) box(g, armW, armH - legH, d, sx * (w / 2 - armW / 2), legH + (armH - legH) / 2, 0, fab); // arms
+  const inner = w - 2 * armW, each = inner / n, frameT = Math.min(160, backT * 0.55);
+  box(g, inner, h - baseTop, frameT, 0, baseTop + (h - baseTop) / 2, -d / 2 + frameT / 2, fab); // back frame
+  for (let i = 0; i < n; i++) {
+    const x = -inner / 2 + each * (i + 0.5);
+    box(g, each - 8, cushT, sd, x, baseTop + cushT / 2, d / 2 - sd / 2, fab); // seat cushion
+    const bt = backT - frameT, bz = -d / 2 + frameT + bt / 2, bh = h - seatH - 30;
+    box(g, each - 8, bh, bt, x, seatH + bh / 2, bz, fab); // back cushion
+    for (const ry of [0.35, 0.7]) for (const rx of [-0.25, 0.25]) button(g, x + rx * each, seatH + bh * ry, bz + bt / 2, dark); // tufting
+  }
+}
+
+/** Rocking chair: two side frames on curved rockers, a seat and a reclined back cushion. */
+function rocker(p: Record<string, unknown>, g: THREE.Group) {
+  const w = num(p.width, 610), d = num(p.depth, 1016), h = num(p.height, 787), armH = num(p.armH, 533), seatH = num(p.seatH, 380);
+  const wood = tint(hex(p.color, '#b5652b'), 0.5), cush = tint(hex(p.cushion, '#efe9dc'), 0.95);
+  const z = (f: number) => f * d / 2;
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 25);
+    // side profile, seen from the side: rocker curve, front post, arm, back post
+    const pts = [[z(-1), 170], [z(-0.6), 60], [z(0), 20], [z(0.6), 60], [z(1), 170], [z(0.45), armH], [z(-0.45), armH]];
+    const curve = new THREE.CatmullRomCurve3(pts.map(([zz, y]) => new THREE.Vector3(x * M, y! * M, zz! * M)), true, 'catmullrom', 0.15);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 16 * M, 8, true), wood));
+  }
+  for (const f of [-0.35, 0.35]) box(g, w - 50, 30, 40, 0, seatH - 60, z(f), wood); // stretchers under the seat
+  const seat = new THREE.Mesh(new THREE.BoxGeometry((w - 70) * M, 80 * M, d * 0.5 * M), cush);
+  seat.position.set(0, seatH * M, z(0.05) * M); seat.rotation.x = -0.08; g.add(seat);
+  const backH = h - seatH + 40;
+  const back = new THREE.Mesh(new THREE.BoxGeometry((w - 70) * M, backH * M, 80 * M), cush);
+  back.position.set(0, (seatH + backH / 2 - 20) * M, z(-0.42) * M); back.rotation.x = -0.38; g.add(back);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry((w - 50) * M, 30 * M, 30 * M), wood);
+  rail.position.set(0, (seatH + backH * 0.9) * M, z(-0.62) * M); g.add(rail);
+}
+
+/** TV unit: walnut body on white legs, two white doors on the left, open shelves on the right, a raised top shelf. */
+function tvUnit(p: Record<string, unknown>, g: THREE.Group) {
+  const w = num(p.width, 1400), d = num(p.depth, 350), bh = num(p.bodyH, 350), legH = num(p.legH, 118), sd = num(p.shelfD, 200), rise = num(p.shelfRise, 80);
+  const body = tint(hex(p.color, '#6b4429'), 0.55), acc = tint(hex(p.accent, '#ece9e3'), 0.5);
+  const inside = tint(new THREE.Color(hex(p.color, '#6b4429')).multiplyScalar(0.55).getHexString().replace(/^/, '#'), 0.8);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(g, 18, 10, legH, sx * (w / 2 - 80), sz * (d / 2 - 60), acc, 0.08);
+  const y0 = legH, t = 18, front = d / 2;
+  box(g, w, bh, d, 0, y0 + bh / 2, 0, body);
+  const doorW = w * 0.42, xL = -w / 2 + t;
+  for (let i = 0; i < 2; i++) box(g, doorW / 2 - 2, bh - 2 * t, 4, xL + doorW / 4 + i * doorW / 2, y0 + bh / 2, front + 2, acc); // two doors
+  for (const i of [0, 1]) box(g, 14, 90, 10, xL + doorW / 2 + (i ? 18 : -18), y0 + bh * 0.55, front + 8, acc); // handles
+  // open compartments: two stacked in the middle, one tall on the right
+  const mx = xL + doorW + t, mw = 360, rw = w / 2 - t - (mx + mw + t);
+  box(g, mw, bh / 2 - 1.5 * t, 6, mx + mw / 2, y0 + t + (bh / 2 - 1.5 * t) / 2, front + 1, inside);
+  box(g, mw, bh / 2 - 1.5 * t, 6, mx + mw / 2, y0 + bh / 2 + t / 2 + (bh / 2 - 1.5 * t) / 2, front + 1, inside);
+  if (rw > 50) box(g, rw, bh - 2 * t, 6, mx + mw + t + rw / 2, y0 + bh / 2, front + 1, inside);
+  if (sd > 0) {
+    for (const sx of [-0.28, 0.28]) box(g, 30, rise, 30, sx * w, y0 + bh + rise / 2, -d / 2 + sd / 2, body);
+    box(g, w, t, sd, 0, y0 + bh + rise + t / 2, -d / 2 + sd / 2, acc); // the white top shelf, at the back
+  }
+}
+
+/** Shoe cabinet: walnut carcass on angled legs, white drawer over two doors, a tall right door, a brown band. */
+function shoeCabinet(p: Record<string, unknown>, g: THREE.Group) {
+  const w = num(p.width, 985), d = num(p.depth, 342), h = num(p.height, 768), legH = num(p.legH, 110), dh = num(p.drawerH, 100);
+  const body = tint(hex(p.color, '#6b4429'), 0.55), acc = tint(hex(p.accent, '#ece9e3'), 0.5);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(g, 18, 10, legH, sx * (w / 2 - 70), sz * (d / 2 - 50), body, 0.12);
+  const y0 = legH, bh = h - legH, t = 16, front = d / 2;
+  box(g, w, bh, d, 0, y0 + bh / 2, 0, body);
+  const lw = (w - 2 * t) * 0.667, rw = w - 2 * t - lw, xL = -w / 2 + t;
+  const top = y0 + bh - t, bottom = y0 + t;
+  if (dh > 0) box(g, lw - 4, dh - 4, 6, xL + lw / 2, top - dh / 2, front + 3, acc); // drawer
+  const doorTop = top - (dh > 0 ? dh : 0);
+  for (let i = 0; i < 2; i++) box(g, lw / 2 - 4, doorTop - bottom - 4, 6, xL + lw / 4 + (i * lw) / 2, bottom + (doorTop - bottom) / 2, front + 3, acc);
+  box(g, rw - 4, top - bottom - 4, 6, xL + lw + rw / 2, bottom + (top - bottom) / 2, front + 3, acc);
+  box(g, w - 2 * t - 60, 50, 8, 0, bottom + 90, front + 7, body); // the brown band across the doors
+  for (const x of [xL + lw / 2 - 25, xL + lw / 2 + 25, xL + lw + 40]) box(g, 18, 110, 10, x, (dh > 0 ? doorTop : top) - 120, front + 10, acc); // handles
+  if (dh > 0) box(g, 120, 14, 10, xL + lw / 2, top - dh / 2, front + 9, acc);
+}
+
 /** Build one item in its local frame. Fans add their blades to `spin`. */
 export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], lit = false): THREE.Group {
   const MAT = BASE;
@@ -127,6 +223,10 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
   const g = new THREE.Group();
   const p = o.params;
   if (o.def === 'furniture.box') furniture(o, g);
+  else if (o.def === 'sofa.modern') sofa(p, g);
+  else if (o.def === 'chair.rocking') rocker(p, g);
+  else if (o.def === 'storage.tvunit') tvUnit(p, g);
+  else if (o.def === 'storage.shoecabinet') shoeCabinet(p, g);
   else if (o.def === 'fan.ceiling') {
     const sweep = num(p.sweep, 1200), rod = num(p.downrod, 300), mr = num(p.motorR, 100), mh = num(p.motorH, 80), cr = num(p.canopyR, 70);
     const top = ceilingMm, fm = tint(hex(p.color, '#e8e4dc'), 0.5);

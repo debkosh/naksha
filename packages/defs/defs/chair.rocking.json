@@ -1,0 +1,25 @@
+{
+  "id": "chair.rocking",
+  "version": 1,
+  "name": "Rocking chair",
+  "category": "furniture",
+  "tags": ["furniture", "chair", "seat"],
+  "params": {
+    "width": { "type": "length", "default": 610, "min": 450, "max": 900, "label": "Width" },
+    "depth": { "type": "length", "default": 1016, "min": 600, "max": 1400, "label": "Length on the rockers" },
+    "height": { "type": "length", "default": 787, "min": 600, "max": 1200, "label": "Height" },
+    "armH": { "type": "length", "default": 533, "min": 350, "max": 750, "label": "Arm height" },
+    "seatH": { "type": "length", "default": 380, "min": 250, "max": 550, "label": "Seat height" },
+    "color": { "type": "color", "default": "#b5652b", "label": "Frame" },
+    "cushion": { "type": "color", "default": "#efe9dc", "label": "Cushion" }
+  },
+  "mount": { "surface": "floor", "anchor": "edge", "rotations": [0, 90, 180, 270] },
+  "plan": { "footprint": { "rect": { "w": "width", "d": "depth" } }, "symbol": "chair" },
+  "zones": { "body": { "rect": { "w": "width", "d": "depth" } } },
+  "body": { "height": "height", "elev": 0 },
+  "presets": {
+    "white-honey": { "label": "Rocking chair, white and honey", "params": { "color": "#b5652b", "cushion": "#efe9dc" } },
+    "navy-walnut": { "label": "Rocking chair, navy and walnut", "params": { "color": "#4a2c1c", "cushion": "#2c3f9e" } },
+    "navy-honey": { "label": "Rocking chair, navy and honey", "params": { "color": "#b5652b", "cushion": "#2c3f9e" } }
+  }
+}

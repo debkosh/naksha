@@ -53,3 +53,18 @@ describe('new items', () => {
     expect(h.objects.find((o) => o.id === t.id)!.layer).toBe(1);
   });
 });
+
+describe('furniture that stands against a wall', () => {
+  it('sofa, TV unit and shoe cabinet turn their back to the nearest wall and sit flush; a rocking chair does not', () => {
+    const { h, r } = room(); // x 0..4000, y 0..3000
+    const sofa = addObject(h, r.id, R, 'sofa.modern', { x: 2000, y: 2700 }, { preset: '3-seater' }); // near y = 3000
+    const unit = addObject(h, r.id, R, 'storage.tvunit', { x: 2000, y: 250 }, { preset: '140' }); // near y = 0
+    const shoes = addObject(h, r.id, R, 'storage.shoecabinet', { x: 3800, y: 1500 }); // near x = 4000
+    const rock = addObject(h, r.id, R, 'chair.rocking', { x: 2000, y: 1500 });
+    expect([sofa.rot, unit.rot, shoes.rot, rock.rot]).toEqual([180, 0, 90, 0]);
+    for (const o of [sofa, unit, shoes]) expect(o.anchors[0].estMm).toBe(0);
+    expect(sofa.snapshot.footprint).toEqual({ rect: { w: 1829, d: 813 } });
+    expect(shoes.snapshot.heightMm).toBe(768);
+    expect(unit.name).toBe('TV unit, 140 cm, walnut and white');
+  });
+});

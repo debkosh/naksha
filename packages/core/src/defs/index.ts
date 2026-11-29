@@ -38,7 +38,11 @@ export interface ItemDef {
   derived?: Record<string, Expr>;
   /** Each must evaluate to ≥ 0 for a valid item. */
   constraints?: { expr: Expr; message: string }[];
-  mount?: { surface: 'ceiling' | 'wall' | 'floor' | 'recessed'; anchor: 'centre' | 'edge'; rotations: number[] };
+  /**
+   * How it mounts. Local frame: x across the item, y from back (−) to front (+); the front
+   * faces the room. `against: 'wall'` turns a floor item's back to a wall it's dropped near.
+   */
+  mount?: { surface: 'ceiling' | 'wall' | 'floor' | 'recessed'; anchor: 'centre' | 'edge'; rotations: number[]; against?: 'wall' };
   plan?: { footprint: ShapeDef; symbol?: string };
   zones?: Record<string, ShapeDef>;
   /** Body height and bottom above the floor, used by the 3D fallback box. */

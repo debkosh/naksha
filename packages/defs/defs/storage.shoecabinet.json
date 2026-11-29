@@ -1,0 +1,23 @@
+{
+  "id": "storage.shoecabinet",
+  "version": 1,
+  "name": "Shoe cabinet",
+  "category": "furniture",
+  "tags": ["furniture", "storage"],
+  "params": {
+    "width": { "type": "length", "default": 985, "min": 500, "max": 1800, "label": "Width" },
+    "depth": { "type": "length", "default": 342, "min": 250, "max": 500, "label": "Depth" },
+    "height": { "type": "length", "default": 768, "min": 400, "max": 1500, "label": "Height" },
+    "legH": { "type": "length", "default": 110, "min": 0, "max": 250, "label": "Leg height" },
+    "drawerH": { "type": "length", "default": 100, "min": 0, "max": 250, "label": "Drawer height (0 = none)" },
+    "color": { "type": "color", "default": "#6b4429", "label": "Body" },
+    "accent": { "type": "color", "default": "#ece9e3", "label": "Doors" }
+  },
+  "mount": { "surface": "floor", "anchor": "edge", "rotations": [0, 90, 180, 270], "against": "wall" },
+  "plan": { "footprint": { "rect": { "w": "width", "d": "depth" } }, "symbol": "storage" },
+  "zones": { "body": { "rect": { "w": "width", "d": "depth" } } },
+  "body": { "height": "height", "elev": 0 },
+  "presets": {
+    "kaspen": { "label": "Shoe cabinet, maple and white", "params": {} }
+  }
+}

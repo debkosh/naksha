@@ -1,0 +1,117 @@
+{
+  "id": "storage.tvunit",
+  "version": 1,
+  "name": "TV unit",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "storage",
+    "tvunit"
+  ],
+  "params": {
+    "width": {
+      "type": "length",
+      "default": 1400,
+      "min": 800,
+      "max": 2400,
+      "label": "Width"
+    },
+    "depth": {
+      "type": "length",
+      "default": 350,
+      "min": 250,
+      "max": 600,
+      "label": "Depth"
+    },
+    "bodyH": {
+      "type": "length",
+      "default": 350,
+      "min": 200,
+      "max": 800,
+      "label": "Body height"
+    },
+    "legH": {
+      "type": "length",
+      "default": 118,
+      "min": 0,
+      "max": 250,
+      "label": "Leg height"
+    },
+    "shelfD": {
+      "type": "length",
+      "default": 200,
+      "min": 0,
+      "max": 400,
+      "label": "Top shelf depth (0 = none)"
+    },
+    "shelfRise": {
+      "type": "length",
+      "default": 80,
+      "min": 20,
+      "max": 300,
+      "label": "Top shelf raised by"
+    },
+    "color": {
+      "type": "color",
+      "default": "#6b4429",
+      "label": "Body"
+    },
+    "accent": {
+      "type": "color",
+      "default": "#ece9e3",
+      "label": "Doors, shelf and legs"
+    }
+  },
+  "mount": {
+    "surface": "floor",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "against": "wall"
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    },
+    "symbol": "storage"
+  },
+  "zones": {
+    "body": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    }
+  },
+  "body": {
+    "height": "legH + bodyH + shelfRise + 18",
+    "elev": 0
+  },
+  "presets": {
+    "140": {
+      "label": "TV unit, 140 cm, walnut and white",
+      "params": {
+        "width": 1400
+      }
+    },
+    "120": {
+      "label": "TV unit, 120 cm",
+      "params": {
+        "width": 1200
+      }
+    },
+    "180": {
+      "label": "TV unit, 180 cm",
+      "params": {
+        "width": 1800
+      }
+    }
+  }
+}
