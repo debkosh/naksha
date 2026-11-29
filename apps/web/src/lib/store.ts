@@ -4,7 +4,7 @@ import { canonicalJSON, check, importRoomSketch, sampleHome, unfoldNooks, layout
 import { deleteHome, getKV, loadHomes, persist, saveHome, setKV } from './db';
 import { registry, rules } from './defs';
 import { loadConfig, syncHomes, type SyncConfig } from './sync';
-import sample from '@debkosh/naksha-defs/samples/home.roomsketch.json';
+import sample from '@debkosh/naksha-defs/samples/home.naksha.json';
 
 /** A plain copy. JSON, not structuredClone: edits can leave reactive proxies inside arrays. */
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(toRaw(x))) as T;
@@ -115,7 +115,7 @@ export const useStore = defineStore('naksha', () => {
     scheduleSync();
   }
   function importSample() {
-    const p = sampleHome(sample as RSFile, registry);
+    const p = sampleHome(sample as unknown as Project);
     addHome(p);
   }
 
@@ -178,7 +178,7 @@ export const useStore = defineStore('naksha', () => {
     // nooks used to be wall pieces; they are outline walls now
     for (const h of homes.value) if (unfoldNooks(h)) await saveHome(clone(h));
     if (!homes.value.length) {
-      const p = sampleHome(sample as RSFile, registry);
+      const p = sampleHome(sample as unknown as Project);
       homes.value = [p];
       await saveHome(clone(p));
       await setKV('seeded', { id: p.id, sig: canonicalJSON(p) });

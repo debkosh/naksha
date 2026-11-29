@@ -1,0 +1,2419 @@
+{
+ "format": "naksha/1",
+ "id": "01a228d0-659e-78d4-a1bb-93985d786439",
+ "name": "Sample home",
+ "settings": {
+  "unit": "cm",
+  "toleranceMm": 5,
+  "wallThicknessMm": 150
+ },
+ "levels": [
+  {
+   "id": "01a228d0-659e-7f58-8edd-1e69616f021d",
+   "order": "V",
+   "name": "Ground"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "parent": "01a228d0-659e-7f58-8edd-1e69616f021d",
+   "order": "V",
+   "name": "Living room",
+   "place": {
+    "x": 750,
+    "y": 0,
+    "rot": 0
+   }
+  },
+  {
+   "id": "01a228d0-65a0-73c7-84e5-809f58d24995",
+   "parent": "01a228d0-659e-7f58-8edd-1e69616f021d",
+   "order": "k",
+   "name": "Room 5",
+   "place": {
+    "x": 3900,
+    "y": 0,
+    "rot": 0
+   }
+  }
+ ],
+ "walls": [
+  {
+   "id": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "V",
+   "dir": 90,
+   "sketchLen": 45.8
+  },
+  {
+   "id": "01a228d0-659e-7451-aac7-2861398b2b0a",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "k",
+   "dir": 0,
+   "sketchLen": 111.2
+  },
+  {
+   "id": "01a228d0-659e-7c57-86f1-68f2a6ff1c51",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "s",
+   "dir": 270,
+   "sketchLen": 85.9
+  },
+  {
+   "id": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "w",
+   "dir": 0,
+   "sketchLen": 90.3
+  },
+  {
+   "id": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "y",
+   "dir": 270,
+   "sketchLen": 152.4
+  },
+  {
+   "id": "01a228d0-659e-784e-9960-e03291ee1ec8",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "z",
+   "dir": 180,
+   "sketchLen": 201.5
+  },
+  {
+   "id": "01a228d0-65a0-7332-baa0-d64cd3d73c74",
+   "parent": "01a228d0-65a0-73c7-84e5-809f58d24995",
+   "order": "V",
+   "dir": 0,
+   "sketchLen": 231.1
+  },
+  {
+   "id": "01a228d0-65a0-7977-b7c2-a9b68751666e",
+   "parent": "01a228d0-65a0-73c7-84e5-809f58d24995",
+   "order": "k",
+   "dir": 90,
+   "sketchLen": 251.3
+  },
+  {
+   "id": "01a228d0-65a0-7fc1-b363-e418e42e7651",
+   "parent": "01a228d0-65a0-73c7-84e5-809f58d24995",
+   "order": "s",
+   "dir": 180,
+   "sketchLen": 231.1
+  },
+  {
+   "id": "01a228d0-65a0-7a4e-9af8-b0560bd82b8f",
+   "parent": "01a228d0-65a0-73c7-84e5-809f58d24995",
+   "order": "w",
+   "dir": 270,
+   "sketchLen": 251.3
+  },
+  {
+   "id": "01a228d0-65a1-7956-989d-e3630b065e3e",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "c",
+   "dir": 180,
+   "sketchLen": 20.5
+  },
+  {
+   "id": "01a228d0-65a1-74b6-9b4e-3993e0d9f3f9",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "g",
+   "dir": 90,
+   "sketchLen": 33.1
+  },
+  {
+   "id": "01a228d0-65a1-7541-8df6-1c9651f34b3c",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "i",
+   "dir": 0,
+   "sketchLen": 20.5
+  },
+  {
+   "id": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "j",
+   "dir": 90,
+   "sketchLen": 159.3
+  }
+ ],
+ "segments": [
+  {
+   "id": "01a228d0-659e-7851-898b-d3d4347282d6",
+   "parent": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+   "order": "V",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-659f-7ace-96c2-8b2501e5c8d8",
+   "parent": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+   "order": "k",
+   "kind": "door2",
+   "swing": "out"
+  },
+  {
+   "id": "01a228d0-659f-7125-8d21-8eb84a70d1de",
+   "parent": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+   "order": "s",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-659f-729f-9b4d-7e74f636a6a8",
+   "parent": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+   "order": "y",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-659f-71d2-9799-3497e031415c",
+   "parent": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+   "order": "z",
+   "kind": "door",
+   "swing": "in",
+   "hinge": "start"
+  },
+  {
+   "id": "01a228d0-659f-779d-b521-3aa3c56facad",
+   "parent": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+   "order": "zV",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-659f-7120-bf84-13eddd3518a9",
+   "parent": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+   "order": "zk",
+   "kind": "door",
+   "swing": "in",
+   "hinge": "start"
+  },
+  {
+   "id": "01a228d0-659f-7aef-aa84-8563aa073255",
+   "parent": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+   "order": "zs",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-659f-7564-94e9-33d9cbc2ae95",
+   "parent": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+   "order": "V",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-659f-7922-81a7-98341f2c76b2",
+   "parent": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+   "order": "k",
+   "kind": "opening",
+   "topMm": 2740
+  },
+  {
+   "id": "01a228d0-659f-7f99-8425-54a69a1c4f80",
+   "parent": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+   "order": "s",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-659f-728f-9e4d-f840c19fe133",
+   "parent": "01a228d0-659e-784e-9960-e03291ee1ec8",
+   "order": "V",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-659f-73c6-ad2a-3a5fa4870e13",
+   "parent": "01a228d0-659e-784e-9960-e03291ee1ec8",
+   "order": "k",
+   "kind": "opening"
+  },
+  {
+   "id": "01a228d0-659f-7899-a5e4-89564b4fbdcf",
+   "parent": "01a228d0-659e-784e-9960-e03291ee1ec8",
+   "order": "s",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-65a1-7fd4-b506-d7350fe87ade",
+   "parent": "01a228d0-65a0-7332-baa0-d64cd3d73c74",
+   "order": "V",
+   "kind": "door",
+   "swing": "in",
+   "hinge": "start"
+  },
+  {
+   "id": "01a228d0-65a1-7251-8e38-d48501b1ee6c",
+   "parent": "01a228d0-65a0-7332-baa0-d64cd3d73c74",
+   "order": "k",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-65a1-77aa-a847-b46605e4dd0f",
+   "parent": "01a228d0-65a0-7a4e-9af8-b0560bd82b8f",
+   "order": "V",
+   "kind": "wall"
+  },
+  {
+   "id": "01a228d0-65a1-7777-b8bf-da5d8c4aa876",
+   "parent": "01a228d0-65a0-7a4e-9af8-b0560bd82b8f",
+   "order": "k",
+   "kind": "door",
+   "swing": "in",
+   "hinge": "start"
+  },
+  {
+   "id": "01a228d0-65a1-7c50-93cd-f290ef5d2867",
+   "parent": "01a228d0-65a0-7a4e-9af8-b0560bd82b8f",
+   "order": "s",
+   "kind": "wall"
+  }
+ ],
+ "measurements": [
+  {
+   "id": "01a228d0-659f-7018-8293-b480b8bb8ea7",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659e-7851-898b-d3d4347282d6"
+   },
+   "valueMm": 601,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-71ba-9a21-54fe468fe473",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-7ace-96c2-8b2501e5c8d8"
+   },
+   "valueMm": 915,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7c43-8706-cf149ae16a6e",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-7125-8d21-8eb84a70d1de"
+   },
+   "valueMm": 162,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7902-bd1c-3b4ea8e007ad",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-729f-9b4d-7e74f636a6a8"
+   },
+   "valueMm": 303,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7194-86d0-6ae1b071bc96",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-71d2-9799-3497e031415c"
+   },
+   "valueMm": 795,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7e55-b417-bb796f042ed1",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-7120-bf84-13eddd3518a9"
+   },
+   "valueMm": 992,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-71b1-b94b-d3e3c1685945",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-7aef-aa84-8563aa073255"
+   },
+   "valueMm": 380,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7308-a50d-a0acb81786a7",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-659e-7451-aac7-2861398b2b0a"
+   },
+   "valueMm": 1220,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7359-a9f8-17a44e5f2422",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-659e-7c57-86f1-68f2a6ff1c51"
+   },
+   "valueMm": 1723,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-791d-9a36-643cb5970449",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9"
+   },
+   "valueMm": 7000,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7b09-92bb-099cdbb7b03e",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-7922-81a7-98341f2c76b2"
+   },
+   "valueMm": 1180,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7324-a9d8-ad9fc15b67f7",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-7f99-8425-54a69a1c4f80"
+   },
+   "valueMm": 2160,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7b23-b859-f3ef82c2a914",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-659e-784e-9960-e03291ee1ec8"
+   },
+   "valueMm": 3000,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7a9d-8ef9-6118adf6a9cd",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-728f-9e4d-f840c19fe133"
+   },
+   "valueMm": 415,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7b33-87d9-3da125c46a77",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-73c6-ad2a-3a5fa4870e13"
+   },
+   "valueMm": 2170,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-70ea-a1f7-45d33a968722",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-659f-7899-a5e4-89564b4fbdcf"
+   },
+   "valueMm": 415,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-735b-8a42-b2d13b8c13cc",
+   "target": {
+    "kind": "ceiling",
+    "id": "01a228d0-659e-7b65-a962-b4fe6f0e2f50"
+   },
+   "valueMm": 3050,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-70d6-a060-ab7edbe329aa",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-659f-7136-be83-28a4d0dcd08f",
+    "anchor": 0
+   },
+   "valueMm": 1500,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-659f-7df3-8f01-dbf83efca296",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-659f-7136-be83-28a4d0dcd08f",
+    "anchor": 1
+   },
+   "valueMm": 1685,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7ae5-b87a-af612abac655",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7be5-ba1c-532648c64b5a",
+    "anchor": 0
+   },
+   "valueMm": 1500,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7fe5-b3d8-a09bc766fa45",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7be5-ba1c-532648c64b5a",
+    "anchor": 1
+   },
+   "valueMm": 1740,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-737c-9ffc-b0e59e6efb32",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7b25-b9ea-bd00e684287f",
+    "anchor": 0
+   },
+   "valueMm": 430,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7ef0-9586-07e4e58acc2e",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7b25-b9ea-bd00e684287f",
+    "anchor": 1
+   },
+   "valueMm": 430,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7a19-9eeb-bef8abe2b0c5",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-71f5-b6e0-62140cd5c683",
+    "anchor": 0
+   },
+   "valueMm": 430,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-72e7-a80e-f22fab72f50c",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-71f5-b6e0-62140cd5c683",
+    "anchor": 1
+   },
+   "valueMm": 430,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7d36-a9c3-8d14cac57aac",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-743d-8af6-6504e991f72f",
+    "anchor": 0
+   },
+   "valueMm": 430,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7fb6-9ed2-48a1b0d81155",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-743d-8af6-6504e991f72f",
+    "anchor": 1
+   },
+   "valueMm": 430,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7648-a050-428485d3da5a",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-77ef-bd8f-f02950caf5e4",
+    "anchor": 0
+   },
+   "valueMm": 430,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-766d-a1fd-ee78592ac9e6",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-77ef-bd8f-f02950caf5e4",
+    "anchor": 1
+   },
+   "valueMm": 430,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7fbe-bb7e-8e17f24a889e",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7728-a6c5-11a19143c54e",
+    "anchor": 0
+   },
+   "valueMm": 1500,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-74de-bb09-ed8d8d6fcedd",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7728-a6c5-11a19143c54e",
+    "anchor": 1
+   },
+   "valueMm": 3500,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-73d8-a293-498022bfb92c",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7450-8405-620600db5f0d",
+    "anchor": 0
+   },
+   "valueMm": 610,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-71cb-be96-47b5354c0b13",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7450-8405-620600db5f0d",
+    "anchor": 1
+   },
+   "valueMm": 1162,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7627-9184-f7eb1af1baa3",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7ca2-81e8-9fc17d9646bf",
+    "anchor": 0
+   },
+   "valueMm": 0,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-79d9-8abe-0601a0cc9c04",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7ca2-81e8-9fc17d9646bf",
+    "anchor": 1
+   },
+   "valueMm": 400,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7260-8a85-9663233771e1",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-76e5-b730-89e14673dcad",
+    "anchor": 0
+   },
+   "valueMm": 1269,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-748b-9e57-8e30c7828697",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-76e5-b730-89e14673dcad",
+    "anchor": 1
+   },
+   "valueMm": 487,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-77de-a4b4-32513f7b5b0a",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7d99-9a29-736413e46021",
+    "anchor": 0
+   },
+   "valueMm": 135,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-71fb-afcd-165bc580574a",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7d99-9a29-736413e46021",
+    "anchor": 1
+   },
+   "valueMm": 1900,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-72f7-8844-69a6c4fdbd52",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-71ff-aaa1-a647ea1515cf",
+    "anchor": 0
+   },
+   "valueMm": 635,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7c65-8c7b-93f5b790d642",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-71ff-aaa1-a647ea1515cf",
+    "anchor": 1
+   },
+   "valueMm": 1900,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7b88-9a3b-a7f14f1669a0",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-773d-9541-98285fab9677",
+    "anchor": 0
+   },
+   "valueMm": -740,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7e56-b7ca-96becd6a0ed1",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-773d-9541-98285fab9677",
+    "anchor": 1
+   },
+   "valueMm": 1830,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7cc4-9e02-5babb6a45505",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7791-9199-9049f42226d8",
+    "anchor": 0
+   },
+   "valueMm": 0,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7d86-86f8-8ef1fd9038b5",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7791-9199-9049f42226d8",
+    "anchor": 1
+   },
+   "valueMm": 0,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7644-9467-a058e1bc4258",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7aab-8e3d-4c15aad6235b",
+    "anchor": 0
+   },
+   "valueMm": 0,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a0-7996-b5d2-365711cc87df",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a0-7aab-8e3d-4c15aad6235b",
+    "anchor": 1
+   },
+   "valueMm": 21,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-707a-b5e5-e5a44b290b8a",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-65a0-7332-baa0-d64cd3d73c74"
+   },
+   "valueMm": 3770,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-7f01-ba1c-1e261bb9361a",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-65a1-7fd4-b506-d7350fe87ade"
+   },
+   "valueMm": 904,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-789a-bd93-c09353bb5df8",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-65a0-7977-b7c2-a9b68751666e"
+   },
+   "valueMm": 2563,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-7ebe-b4ac-6b12dcfb2670",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-65a1-7777-b8bf-da5d8c4aa876"
+   },
+   "valueMm": 710,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-784f-8606-e21f9beb2ce9",
+   "target": {
+    "kind": "segment",
+    "id": "01a228d0-65a1-7c50-93cd-f290ef5d2867"
+   },
+   "valueMm": 728,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-7f09-aa2a-cdf990871321",
+   "target": {
+    "kind": "ceiling",
+    "id": "01a228d0-65a0-73c7-84e5-809f58d24995"
+   },
+   "valueMm": 3050,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-7e5d-832d-7023c87171a8",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a1-75e4-bea6-bd7de3a374e3",
+    "anchor": 0
+   },
+   "valueMm": 1900,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-7eb1-8e7f-38185633a489",
+   "target": {
+    "kind": "offset",
+    "id": "01a228d0-65a1-75e4-bea6-bd7de3a374e3",
+    "anchor": 1
+   },
+   "valueMm": 1240,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-78da-9c95-1e4414b2b1e3",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-65a1-74b6-9b4e-3993e0d9f3f9"
+   },
+   "valueMm": 1213,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-7ace-a3bf-3493f2aa17a2",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-65a1-7956-989d-e3630b065e3e"
+   },
+   "valueMm": 750,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  },
+  {
+   "id": "01a228d0-65a1-7293-b438-160714bc1ab5",
+   "target": {
+    "kind": "wall",
+    "id": "01a228d0-65a1-7541-8df6-1c9651f34b3c"
+   },
+   "valueMm": 750,
+   "source": "imported",
+   "at": "2026-11-29T19:37:55.870Z"
+  }
+ ],
+ "objects": [
+  {
+   "id": "01a228d0-659f-7136-be83-28a4d0dcd08f",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "V",
+   "name": "Fan 1 (TV end)",
+   "def": "fan.ceiling@1",
+   "params": {
+    "sweep": 1200,
+    "blades": 3,
+    "canopyR": 70,
+    "motorR": 100,
+    "motorH": 80,
+    "downrod": 300,
+    "color": "#e8e4dc"
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "centre",
+     "estMm": 1500
+    },
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "centre",
+     "estMm": 1685
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 70
+     }
+    },
+    "zones": {
+     "sweep": {
+      "circle": {
+       "r": 600
+      }
+     },
+     "keepout": {
+      "circle": {
+       "r": 750
+      }
+     }
+    },
+    "tags": [
+     "fan",
+     "ceiling"
+    ],
+    "label": "Fan 1 (TV end)",
+    "symbol": "fan",
+    "heightMm": 380,
+    "elevMm": 2670
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7be5-ba1c-532648c64b5a",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "k",
+   "name": "Fan 2 (dining)",
+   "def": "fan.ceiling@1",
+   "params": {
+    "sweep": 1200,
+    "blades": 3,
+    "canopyR": 70,
+    "motorR": 100,
+    "motorH": 80,
+    "downrod": 300,
+    "color": "#e8e4dc"
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+     "ref": "centre",
+     "estMm": 1500
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "centre",
+     "estMm": 1740
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 70
+     }
+    },
+    "zones": {
+     "sweep": {
+      "circle": {
+       "r": 600
+      }
+     },
+     "keepout": {
+      "circle": {
+       "r": 750
+      }
+     }
+    },
+    "tags": [
+     "fan",
+     "ceiling"
+    ],
+    "label": "Fan 2 (dining)",
+    "symbol": "fan",
+    "heightMm": 380,
+    "elevMm": 2670
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7b25-b9ea-bd00e684287f",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "s",
+   "name": "Light balcony-left",
+   "def": "light.ceiling@1",
+   "params": {
+    "diameter": 150,
+    "depth": 40,
+    "color": "#f4f2ee",
+    "lightColor": "#fff1dc",
+    "watts": 15,
+    "on": true
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+     "ref": "centre",
+     "estMm": 430
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "centre",
+     "estMm": 430
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 75
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "ceiling"
+    ],
+    "label": "Light balcony-left",
+    "symbol": "light",
+    "heightMm": 40,
+    "elevMm": 3010
+   }
+  },
+  {
+   "id": "01a228d0-65a0-71f5-b6e0-62140cd5c683",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "w",
+   "name": "Light balcony-right",
+   "def": "light.ceiling@1",
+   "params": {
+    "diameter": 150,
+    "depth": 40,
+    "color": "#f4f2ee",
+    "lightColor": "#fff1dc",
+    "watts": 15,
+    "on": true
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "centre",
+     "estMm": 430
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "centre",
+     "estMm": 430
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 75
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "ceiling"
+    ],
+    "label": "Light balcony-right",
+    "symbol": "light",
+    "heightMm": 40,
+    "elevMm": 3010
+   }
+  },
+  {
+   "id": "01a228d0-65a0-743d-8af6-6504e991f72f",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "y",
+   "name": "Light TV-right",
+   "def": "light.ceiling@1",
+   "params": {
+    "diameter": 150,
+    "depth": 40,
+    "color": "#f4f2ee",
+    "lightColor": "#fff1dc",
+    "watts": 15,
+    "on": true
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "centre",
+     "estMm": 430
+    },
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "centre",
+     "estMm": 430
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 75
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "ceiling"
+    ],
+    "label": "Light TV-right",
+    "symbol": "light",
+    "heightMm": 40,
+    "elevMm": 3010
+   }
+  },
+  {
+   "id": "01a228d0-65a0-77ef-bd8f-f02950caf5e4",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "z",
+   "name": "Light TV-left",
+   "def": "light.ceiling@1",
+   "params": {
+    "diameter": 150,
+    "depth": 40,
+    "color": "#f4f2ee",
+    "lightColor": "#fff1dc",
+    "watts": 15,
+    "on": true
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+     "ref": "centre",
+     "estMm": 430
+    },
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "centre",
+     "estMm": 430
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 75
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "ceiling"
+    ],
+    "label": "Light TV-left",
+    "symbol": "light",
+    "heightMm": 40,
+    "elevMm": 3010
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7728-a6c5-11a19143c54e",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zV",
+   "name": "Light centre",
+   "def": "light.ceiling@1",
+   "params": {
+    "diameter": 150,
+    "depth": 40,
+    "color": "#f4f2ee",
+    "lightColor": "#fff1dc",
+    "watts": 15,
+    "on": true
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+     "ref": "centre",
+     "estMm": 1500
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "centre",
+     "estMm": 3500
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 75
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "ceiling"
+    ],
+    "label": "Light centre",
+    "symbol": "light",
+    "heightMm": 40,
+    "elevMm": 3010
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7450-8405-620600db5f0d",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zk",
+   "name": "Dining pendant",
+   "def": "pendant.linear@1",
+   "params": {
+    "supportGap": 550,
+    "bottom": 1600,
+    "bodyH": 60,
+    "lightColor": "#ffd7a0",
+    "watts": 12,
+    "on": true,
+    "length": 1050,
+    "width": 80,
+    "profile": "shadow-gap",
+    "finish": "walnut"
+   },
+   "rot": 90,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "centre",
+     "estMm": 610
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "centre",
+     "estMm": 1162
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 1050,
+      "d": 80
+     }
+    },
+    "zones": {
+     "supports": {
+      "points": [
+       {
+        "x": -275,
+        "y": 0
+       },
+       {
+        "x": 275,
+        "y": 0
+       }
+      ]
+     }
+    },
+    "tags": [
+     "pendant",
+     "ceiling",
+     "light",
+     "linear"
+    ],
+    "label": "Dining pendant",
+    "symbol": "pendant.linear",
+    "heightMm": 60,
+    "elevMm": 1600
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7ca2-81e8-9fc17d9646bf",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zs",
+   "name": "Dining table",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "table",
+    "width": 1219,
+    "depth": 1524,
+    "height": 750,
+    "elev": 0,
+    "color": ""
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "edge",
+     "estMm": 0
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "edge",
+     "estMm": 400
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 1219,
+      "d": 1524
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 1219,
+       "d": 1524
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Dining table",
+    "symbol": "box",
+    "heightMm": 750,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d0-65a0-76e5-b730-89e14673dcad",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zw",
+   "name": "Bench",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "bench",
+    "width": 406,
+    "depth": 1350,
+    "height": 450,
+    "elev": 0,
+    "color": ""
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "edge",
+     "estMm": 1269
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "edge",
+     "estMm": 487
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 406,
+      "d": 1350
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 406,
+       "d": 1350
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Bench",
+    "symbol": "box",
+    "heightMm": 450,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7d99-9a29-736413e46021",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zy",
+   "name": "Chair 1",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "chair",
+    "width": 450,
+    "depth": 450,
+    "height": 900,
+    "elev": 0,
+    "color": ""
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "edge",
+     "estMm": 135
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "edge",
+     "estMm": 1900
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 450,
+      "d": 450
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 450,
+       "d": 450
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Chair 1",
+    "symbol": "box",
+    "heightMm": 900,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d0-65a0-71ff-aaa1-a647ea1515cf",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zz",
+   "name": "Chair 3",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "chair",
+    "width": 450,
+    "depth": 450,
+    "height": 900,
+    "elev": 0,
+    "color": ""
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "edge",
+     "estMm": 635
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "edge",
+     "estMm": 1900
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 450,
+      "d": 450
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 450,
+       "d": 450
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Chair 3",
+    "symbol": "box",
+    "heightMm": 900,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d0-65a0-773d-9541-98285fab9677",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzk",
+   "name": "Fridge",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "fridge",
+    "width": 720,
+    "depth": 910,
+    "height": 1780,
+    "elev": 0,
+    "color": ""
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+     "ref": "edge",
+     "estMm": -740
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "edge",
+     "estMm": 1830
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 720,
+      "d": 910
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 720,
+       "d": 910
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Fridge",
+    "symbol": "box",
+    "heightMm": 1780,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7821-8781-6bc36ab1f546",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzs",
+   "name": "Cabinet above fridge",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "wallcab",
+    "width": 600,
+    "depth": 1210,
+    "height": 1000,
+    "elev": 2000,
+    "color": "#1d1d1f"
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-65a1-74b6-9b4e-3993e0d9f3f9",
+     "ref": "edge",
+     "estMm": 0
+    },
+    {
+     "wall": "01a228d0-65a1-7541-8df6-1c9651f34b3c",
+     "ref": "edge",
+     "estMm": 0
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 600,
+      "d": 1210
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 600,
+       "d": 1210
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Cabinet above fridge",
+    "symbol": "box",
+    "heightMm": 1000,
+    "elevMm": 2000
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7791-9199-9049f42226d8",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzw",
+   "name": "Floating cabinet",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "wallcab",
+    "width": 406,
+    "depth": 601,
+    "height": 762,
+    "elev": 300,
+    "color": ""
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+     "ref": "edge",
+     "estMm": 0
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "edge",
+     "estMm": 0
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 406,
+      "d": 601
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 406,
+       "d": 601
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Floating cabinet",
+    "symbol": "box",
+    "heightMm": 762,
+    "elevMm": 300
+   }
+  },
+  {
+   "id": "01a228d0-65a0-7aab-8e3d-4c15aad6235b",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzy",
+   "name": "Pooja unit",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "pooja",
+    "width": 406,
+    "depth": 559,
+    "height": 760,
+    "elev": 1265,
+    "color": ""
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+     "ref": "edge",
+     "estMm": 0
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "edge",
+     "estMm": 21
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 406,
+      "d": 559
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 406,
+       "d": 559
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Pooja unit",
+    "symbol": "box",
+    "heightMm": 760,
+    "elevMm": 1265
+   }
+  },
+  {
+   "id": "01a228d0-65a1-75e4-bea6-bd7de3a374e3",
+   "parent": "01a228d0-65a0-73c7-84e5-809f58d24995",
+   "order": "V",
+   "name": "Fan 1",
+   "def": "fan.ceiling@1",
+   "params": {
+    "sweep": 1200,
+    "blades": 3,
+    "canopyR": 70,
+    "motorR": 100,
+    "motorH": 80,
+    "downrod": 300,
+    "color": "#e8e4dc"
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-65a0-7977-b7c2-a9b68751666e",
+     "ref": "centre",
+     "estMm": 1870
+    },
+    {
+     "wall": "01a228d0-65a0-7332-baa0-d64cd3d73c74",
+     "ref": "centre",
+     "estMm": 1240
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 70
+     }
+    },
+    "zones": {
+     "sweep": {
+      "circle": {
+       "r": 600
+      }
+     },
+     "keepout": {
+      "circle": {
+       "r": 750
+      }
+     }
+    },
+    "tags": [
+     "fan",
+     "ceiling"
+    ],
+    "label": "Fan 1",
+    "symbol": "fan",
+    "heightMm": 380,
+    "elevMm": 2670
+   }
+  },
+  {
+   "id": "01a228d0-65a2-72bb-aeae-6ab853c2512c",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzz",
+   "name": "Cove, kitchen side",
+   "def": "light.strip@1",
+   "preset": "cove",
+   "params": {
+    "length": 6900,
+    "width": 17,
+    "thick": 8,
+    "below": 50,
+    "lightColor": "#ffcf90",
+    "wattsPerM": 10,
+    "on": true
+   },
+   "rot": 90,
+   "anchors": [
+    {
+     "wall": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+     "ref": "centre",
+     "estMm": 50
+    },
+    {
+     "wall": "01a228d0-65a1-7541-8df6-1c9651f34b3c",
+     "ref": "centre",
+     "estMm": -609
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 6900,
+      "d": 17
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "strip"
+    ],
+    "label": "Cove, kitchen side",
+    "symbol": "strip",
+    "heightMm": 8,
+    "elevMm": 2992
+   }
+  },
+  {
+   "id": "01a228d0-65a2-7421-aabf-2b1e5a5ef551",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzV",
+   "name": "Cove, table side",
+   "def": "light.strip@1",
+   "preset": "cove",
+   "params": {
+    "length": 6900,
+    "width": 17,
+    "thick": 8,
+    "below": 50,
+    "lightColor": "#ffcf90",
+    "wattsPerM": 10,
+    "on": true
+   },
+   "rot": 90,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "centre",
+     "estMm": 50
+    },
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "centre",
+     "estMm": 3500
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 6900,
+      "d": 17
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "strip"
+    ],
+    "label": "Cove, table side",
+    "symbol": "strip",
+    "heightMm": 8,
+    "elevMm": 2992
+   }
+  },
+  {
+   "id": "01a228d0-65a2-744b-9c7d-69739d23241f",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzk",
+   "name": "Cove, balcony",
+   "def": "light.strip@1",
+   "preset": "cove",
+   "params": {
+    "length": 2900,
+    "width": 17,
+    "thick": 8,
+    "below": 50,
+    "lightColor": "#ffcf90",
+    "wattsPerM": 10,
+    "on": true
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "centre",
+     "estMm": 50
+    },
+    {
+     "wall": "01a228d0-659e-724b-a0ec-bc7a827e5aa4",
+     "ref": "centre",
+     "estMm": 1500
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 2900,
+      "d": 17
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "strip"
+    ],
+    "label": "Cove, balcony",
+    "symbol": "strip",
+    "heightMm": 8,
+    "elevMm": 2992
+   }
+  },
+  {
+   "id": "01a228d0-65a2-7fbc-b8da-75187201b4ac",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzs",
+   "name": "Cove, TV end",
+   "def": "light.strip@1",
+   "preset": "cove",
+   "params": {
+    "length": 2900,
+    "width": 17,
+    "thick": 8,
+    "below": 50,
+    "lightColor": "#ffcf90",
+    "wattsPerM": 10,
+    "on": true
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "centre",
+     "estMm": 50
+    },
+    {
+     "wall": "01a228d0-659e-7c57-86f1-68f2a6ff1c51",
+     "ref": "centre",
+     "estMm": -280
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 2900,
+      "d": 17
+     }
+    },
+    "zones": {},
+    "tags": [
+     "light",
+     "strip"
+    ],
+    "label": "Cove, TV end",
+    "symbol": "strip",
+    "heightMm": 8,
+    "elevMm": 2992
+   }
+  },
+  {
+   "id": "01a228d0-65a3-7c65-972b-72f733e3e36b",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzw",
+   "name": "Sofa",
+   "def": "sofa.modern@1",
+   "preset": "3-seater",
+   "params": {
+    "seats": 3,
+    "width": 1829,
+    "depth": 813,
+    "height": 889,
+    "seatH": 457,
+    "seatDepth": 559,
+    "armW": 150,
+    "armH": 610,
+    "legH": 110,
+    "color": "#2f6f73",
+    "legColor": "#3a2a1e"
+   },
+   "rot": 270,
+   "anchors": [
+    {
+     "wall": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+     "ref": "edge",
+     "estMm": 94
+    },
+    {
+     "wall": "01a228d0-65a1-7541-8df6-1c9651f34b3c",
+     "ref": "edge",
+     "estMm": -2923
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 1829,
+      "d": 813
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 1829,
+       "d": 813
+      }
+     }
+    },
+    "tags": [
+     "furniture",
+     "sofa",
+     "seat"
+    ],
+    "label": "Sofa",
+    "symbol": "sofa",
+    "heightMm": 889,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d0-65a3-7a95-8370-4e05856939b4",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzy",
+   "name": "Foyer pendant",
+   "def": "pendant.pinecone@1",
+   "preset": "lotus-2b",
+   "params": {
+    "diameter": 350,
+    "shadeH": 220,
+    "drop": 700,
+    "color": "#b8743e",
+    "lightColor": "#ffd49a",
+    "watts": 9,
+    "on": true
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+     "ref": "centre",
+     "estMm": 610
+    },
+    {
+     "wall": "01a228d0-659e-7451-aac7-2861398b2b0a",
+     "ref": "centre",
+     "estMm": 862
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "circle": {
+      "r": 175
+     }
+    },
+    "zones": {
+     "supports": {
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       }
+      ]
+     }
+    },
+    "tags": [
+     "pendant",
+     "ceiling",
+     "light"
+    ],
+    "label": "Foyer pendant",
+    "symbol": "light",
+    "heightMm": 220,
+    "elevMm": 2130
+   }
+  },
+  {
+   "id": "01a228d1-ea95-7081-87d2-443a92933b4e",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzz",
+   "name": "Sofa, 2 seater",
+   "def": "sofa.modern@1",
+   "preset": "2-seater",
+   "params": {
+    "seats": 2,
+    "width": 1397,
+    "depth": 813,
+    "height": 889,
+    "seatH": 457,
+    "seatDepth": 559,
+    "armW": 150,
+    "armH": 610,
+    "legH": 110,
+    "color": "#2f6f73",
+    "legColor": "#3a2a1e"
+   },
+   "rot": 90,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "edge",
+     "estMm": 74
+    },
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "edge",
+     "estMm": 1642
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 1397,
+      "d": 813
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 1397,
+       "d": 813
+      }
+     }
+    },
+    "tags": [
+     "furniture",
+     "sofa",
+     "seat"
+    ],
+    "label": "Sofa, 2 seater",
+    "symbol": "sofa",
+    "heightMm": 889,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d2-0573-7d35-bac6-be07c586c0a4",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzzV",
+   "name": "Bookshelf, walnut and white",
+   "def": "storage.bookshelf@1",
+   "preset": "plank-cove",
+   "params": {
+    "width": 600,
+    "depth": 290,
+    "height": 1780,
+    "plinth": 70,
+    "color": "#5a3b26",
+    "accent": "#ece9e3"
+   },
+   "rot": 90,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "edge",
+     "estMm": 75
+    },
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "edge",
+     "estMm": 3060
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 600,
+      "d": 290
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 600,
+       "d": 290
+      }
+     }
+    },
+    "tags": [
+     "furniture",
+     "storage",
+     "bookshelf"
+    ],
+    "label": "Bookshelf, walnut and white",
+    "symbol": "storage",
+    "heightMm": 1780,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d5-6f02-7566-81e9-868dd8392178",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzzs",
+   "name": "Rocking chair, white and honey",
+   "def": "chair.rocking@1",
+   "preset": "white-honey",
+   "params": {
+    "width": 610,
+    "depth": 1016,
+    "height": 787,
+    "armH": 533,
+    "seatH": 380,
+    "color": "#b5652b",
+    "cushion": "#efe9dc"
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+     "ref": "edge",
+     "estMm": 1180
+    },
+    {
+     "wall": "01a228d0-659e-784e-9960-e03291ee1ec8",
+     "ref": "edge",
+     "estMm": 2697
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 610,
+      "d": 1016
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 610,
+       "d": 1016
+      }
+     }
+    },
+    "tags": [
+     "furniture",
+     "chair",
+     "seat"
+    ],
+    "label": "Rocking chair, white and honey",
+    "symbol": "chair",
+    "heightMm": 787,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d5-c695-7403-b031-15b8b8e344cb",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzzw",
+   "name": "Shoe cabinet, maple and white",
+   "def": "storage.shoecabinet@1",
+   "preset": "kaspen",
+   "params": {
+    "width": 985,
+    "depth": 342,
+    "height": 768,
+    "legH": 110,
+    "drawerH": 100,
+    "color": "#6b4429",
+    "accent": "#ece9e3"
+   },
+   "rot": 90,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7c57-86f1-68f2a6ff1c51",
+     "ref": "edge",
+     "estMm": 0
+    },
+    {
+     "wall": "01a228d0-659e-7451-aac7-2861398b2b0a",
+     "ref": "edge",
+     "estMm": 541
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 985,
+      "d": 342
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 985,
+       "d": 342
+      }
+     }
+    },
+    "tags": [
+     "furniture",
+     "storage"
+    ],
+    "label": "Shoe cabinet, maple and white",
+    "symbol": "storage",
+    "heightMm": 768,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228d6-7ff1-7779-b830-8a0b1836683d",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzzy",
+   "name": "Wall cabinet",
+   "def": "furniture.box@1",
+   "params": {
+    "kind": "wallcab",
+    "width": 1220,
+    "depth": 350,
+    "height": 1800,
+    "elev": 0,
+    "color": "#ffffff"
+   },
+   "rot": 0,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7451-aac7-2861398b2b0a",
+     "ref": "edge",
+     "estMm": 0
+    },
+    {
+     "wall": "01a228d0-65a1-7f7c-a2c9-b8624eb7b470",
+     "ref": "edge",
+     "estMm": 0
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 1220,
+      "d": 350
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 1220,
+       "d": 350
+      }
+     }
+    },
+    "tags": [
+     "furniture"
+    ],
+    "label": "Wall cabinet",
+    "symbol": "box",
+    "heightMm": 1800,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228da-b964-7727-93f5-7d3aa26931a1",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzzz",
+   "name": "TV unit",
+   "def": "storage.tvunit@1",
+   "preset": "140",
+   "params": {
+    "width": 1400,
+    "depth": 350,
+    "bodyH": 377,
+    "legH": 118,
+    "shelfD": 200,
+    "shelfRise": 80,
+    "color": "#6b4429",
+    "accent": "#ece9e3"
+   },
+   "rot": 180,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "edge",
+     "estMm": 0
+    },
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "edge",
+     "estMm": 175
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 1400,
+      "d": 350
+     }
+    },
+    "zones": {
+     "body": {
+      "rect": {
+       "w": 1400,
+       "d": 350
+      }
+     }
+    },
+    "tags": [
+     "furniture",
+     "storage",
+     "tvunit"
+    ],
+    "label": "TV unit",
+    "symbol": "storage",
+    "heightMm": 593,
+    "elevMm": 0
+   }
+  },
+  {
+   "id": "01a228da-b968-7393-841e-aadee21599bc",
+   "parent": "01a228d0-659e-7b65-a962-b4fe6f0e2f50",
+   "order": "zzzzzV",
+   "name": "TV",
+   "def": "tv.wall@1",
+   "preset": "55",
+   "params": {
+    "size": 55,
+    "thickness": 30,
+    "elev": 800,
+    "color": "#151515"
+   },
+   "rot": 180,
+   "anchors": [
+    {
+     "wall": "01a228d0-659e-7045-a632-2cb8d5d1d0d1",
+     "ref": "edge",
+     "estMm": 0
+    },
+    {
+     "wall": "01a228d0-659e-7e28-a3a2-ae8632e8d5e9",
+     "ref": "edge",
+     "estMm": 266
+    }
+   ],
+   "snapshot": {
+    "footprint": {
+     "rect": {
+      "w": 1218,
+      "d": 30
+     }
+    },
+    "zones": {},
+    "tags": [
+     "furniture",
+     "tv"
+    ],
+    "label": "TV",
+    "symbol": "tv",
+    "heightMm": 685,
+    "elevMm": 800
+   }
+  }
+ ]
+}

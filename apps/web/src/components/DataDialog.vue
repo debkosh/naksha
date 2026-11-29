@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { importRoomSketch, uuidv7, type Project, type RSFile } from '@debkosh/naksha-core';
+import { importRoomSketch, reid, type Project, type RSFile } from '@debkosh/naksha-core';
 import { useStore } from '../lib/store';
 import { registry } from '../lib/defs';
 
@@ -29,7 +29,8 @@ function load(src: string) {
   if (o.format === 'naksha/1') p = d as Project;
   else if (o.app === 'roomsketch') p = importRoomSketch(d as RSFile, registry, { projectName: 'Imported home' });
   else { bad.value = true; msg.value = 'Not a naksha home or a Room Sketch export.'; return; }
-  if (st.homes.some((h) => h.id === p.id)) p = { ...p, id: uuidv7(), name: `${p.name} (copy)` };
+  // a home this device already has comes in as a copy, with every record given a new id
+  if (st.homes.some((h) => h.id === p.id)) p = { ...reid(p), name: `${p.name} (copy)` };
   st.addHome(p);
   bad.value = false;
   msg.value = `Added "${p.name}".`;
