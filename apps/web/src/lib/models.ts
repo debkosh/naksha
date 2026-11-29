@@ -43,6 +43,17 @@ const glow = (c: string, on: boolean, lit: boolean) => {
   return m;
 };
 /** A real light, only in "lights on" mode (they are costly, and daylight hides them anyway). */
+/**
+ * A light that shines one way, like the real fitting: down from a ceiling light, pendant or
+ * lamp shade, up onto the ceiling from a cove strip. `angle` is the half-angle of the cone.
+ */
+function spot(g: THREE.Group, c: string, power: number, x: number, y: number, z: number, lit: boolean, on: boolean, aim: 1 | -1, angle: number, distance = 6) {
+  if (!lit || !on) return;
+  const l = new THREE.SpotLight(c, power, distance, (angle * Math.PI) / 180, 0.75, 2);
+  l.position.set(x * M, y * M, z * M);
+  l.target.position.set(x * M, (y + aim * 1000) * M, z * M);
+  g.add(l, l.target);
+}
 function lamp(g: THREE.Group, c: string, power: number, x: number, y: number, z: number, lit: boolean, on: boolean, distance = 6) {
   if (!lit || !on) return;
   const l = new THREE.PointLight(c, power, distance, 2);
@@ -106,11 +117,7 @@ function furniture(o: Item, g: THREE.Group) {
       for (const sx of [-1, 1]) box(g, 20, 400, 30, sx * 40, h * 0.6, -d / 2 - 15, MAT.metal);
       break;
     }
-    case 'pooja': {
-      box(g, w, h, d, 0, h / 2, 0, MAT.pooja);
-      box(g, w * 0.8, h * 0.5, 10, 0, h * 0.55, -d / 2, MAT.wood);
-      break;
-    }
+    case 'pooja': pooja(o, g, w, d, h); break;
     case 'cabinet': case 'wallcab': {
       box(g, w, h, d, 0, h / 2, 0, MAT.woodLight);
       box(g, 4, h - 20, 4, 0, h / 2, -d / 2, MAT.gap);
@@ -119,6 +126,76 @@ function furniture(o: Item, g: THREE.Group) {
     default: box(g, w, h, d, 0, h / 2, 0, MAT.woodLight);
   }
 }
+
+/**
+ * Pooja unit, as in the Room Sketch prototype: teak base, dark back panel, sides with two
+ * turned pillars each at the front, a carved band across the top, a dark top slab, an arched
+ * crest and three finials. Built facing +z, then turned to face away from its wall.
+ */
+function pooja(o: Item, outer: THREE.Group, w: number, d: number, h: number) {
+  const g = new THREE.Group();
+  const f = o.front, across = Math.abs(f.y) >= Math.abs(f.x);
+  const W = across ? w : d, D = across ? d : w; // width across the front, depth back to front
+  const teak = tint(hex(o.params.color, '#b4602a'), 0.45), dark = tint('#8a4419', 0.5);
+  const base = 90, body = h * 0.62, top = base + body;
+  box(g, W, base, D, 0, base / 2, 0, teak);
+  box(g, W * 0.96, body, 20, 0, base + body / 2, -(D / 2 - 10), dark); // back panel
+  for (const s of [-1, 1]) {
+    box(g, 20, body, D * 0.9, s * (W / 2 - 10), base + body / 2, 0, teak); // sides
+    for (const off of [45, 100]) { // turned pillars at the front
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(18 * M, 22 * M, body * 0.62 * M, 12), teak);
+      c.position.set(s * (W / 2 - off) * M, (base + body * 0.31) * M, (D / 2 - 40) * M);
+      g.add(c);
+    }
+  }
+  box(g, W, body * 0.38, D * 0.95, 0, base + body * 0.81, 0, teak); // carved band
+  box(g, W * 1.04, 30, D, 0, top + 15, 0, dark); // top slab
+  const crest = new THREE.Mesh(new THREE.CircleGeometry(W * 0.4 * M, 24, 0, Math.PI), new THREE.MeshStandardMaterial({ color: hex(o.params.color, '#b4602a'), roughness: 0.45, side: THREE.DoubleSide }));
+  crest.scale.set(1, 0.55, 1);
+  crest.position.set(0, (top + 30) * M, (D / 2 - 50) * M);
+  g.add(crest);
+  for (const [u, hh] of [[-W / 2 + 40, 100], [W / 2 - 40, 100], [0, 200]] as const) { // finials
+    const fn = new THREE.Mesh(new THREE.CylinderGeometry(12 * M, 30 * M, hh * M, 12), teak);
+    fn.position.set(u * M, (top + 30 + hh / 2) * M, (D / 2 - 50) * M);
+    g.add(fn);
+    const k = new THREE.Mesh(new THREE.SphereGeometry(25 * M, 12, 10), teak);
+    k.position.set(u * M, (top + 30 + hh) * M, (D / 2 - 50) * M);
+    g.add(k);
+  }
+  g.rotation.y = Math.atan2(f.x, f.y); // +z → the front
+  outer.add(g);
+}
+
+/** Bookshelf (DeckUp Plank Cove): two glass-door compartments, an open shelf, a cupboard with white doors, on a plinth. */
+function bookshelf(p: Record<string, unknown>, g: THREE.Group) {
+  const w = num(p.width, 600), d = num(p.depth, 290), h = num(p.height, 1780), plinth = num(p.plinth, 70);
+  const body = tint(hex(p.color, '#5a3b26'), 0.6), acc = tint(hex(p.accent, '#ece9e3'), 0.5);
+  const inside = tint(new THREE.Color(hex(p.color, '#5a3b26')).multiplyScalar(0.6).getHexString().replace(/^/, '#'), 0.8);
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9aa7ad, transparent: true, opacity: 0.35, roughness: 0.1, metalness: 0.2 });
+  const t = 18, front = d / 2;
+  box(g, w, plinth, d - 20, 0, plinth / 2, -10, body);
+  for (const s of [-1, 1]) box(g, t, h - plinth, d, s * (w / 2 - t / 2), plinth + (h - plinth) / 2, 0, body); // sides
+  box(g, w, t, d, 0, h - t / 2, 0, body); // top
+  box(g, w - 2 * t, h - plinth - t, 6, 0, plinth + (h - plinth - t) / 2, -front + 3, inside); // back
+  // compartments from the bottom: cupboard 400, open 400, glass 390, glass 390 (scaled to the height)
+  const parts = [400, 400, 390, 390], inner = h - plinth - t - (parts.length) * t;
+  const k = inner / parts.reduce((a, b) => a + b, 0);
+  let y = plinth;
+  parts.forEach((ph0, i) => {
+    box(g, w - 2 * t, t, d - 6, 0, y + t / 2, 3, body); // shelf
+    const ph = ph0 * k, yc = y + t + ph / 2;
+    if (i === 0) for (const s of [-1, 1]) { box(g, (w - 2 * t) / 2 - 3, ph - 4, 16, s * ((w - 2 * t) / 4), yc, front - 8, acc); box(g, 14, 14, 10, s * 25, yc + ph * 0.25, front + 4, MAT_KNOB); }
+    else if (i === 1) { // a few books on the open shelf
+      let x = -w / 2 + t + 20;
+      for (const [bw, bh, c] of [[30, 0.85, '#7a2e2e'], [24, 0.78, '#2e4a7a'], [36, 0.9, '#c9a24a'], [28, 0.7, '#3d6b4a'], [22, 0.82, '#8a8a8a']] as const) {
+        if (x + bw > w / 2 - t - 120) break;
+        box(g, bw, ph * bh, d * 0.7, x + bw / 2, y + t + (ph * bh) / 2, -d * 0.1, tint(c, 0.8)); x += bw + 3;
+      }
+    } else box(g, w - 2 * t - 4, ph - 4, 6, 0, yc, front - 4, glass); // glass doors
+    y += t + ph;
+  });
+}
+const MAT_KNOB = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.4 });
 
 /** A tapered leg: thicker at the top. */
 function leg(g: THREE.Group, top: number, bottom: number, h: number, x: number, z: number, m: THREE.Material, tilt = 0) {
@@ -227,6 +304,7 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
   else if (o.def === 'chair.rocking') rocker(p, g);
   else if (o.def === 'storage.tvunit') tvUnit(p, g);
   else if (o.def === 'storage.shoecabinet') shoeCabinet(p, g);
+  else if (o.def === 'storage.bookshelf') bookshelf(p, g);
   else if (o.def === 'fan.ceiling') {
     const sweep = num(p.sweep, 1200), rod = num(p.downrod, 300), mr = num(p.motorR, 100), mh = num(p.motorH, 80), cr = num(p.canopyR, 70);
     const top = ceilingMm, fm = tint(hex(p.color, '#e8e4dc'), 0.5);
@@ -244,13 +322,38 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     blades.position.y = (top - rod - mh * 0.6) * M;
     g.add(blades);
     spin.push(blades);
+  } else if (o.def === 'pendant.pinecone') {
+    // canopy, rod, then rings of wooden petals that widen and then close in, light glowing between them
+    const dia = num(p.diameter, 350), sh = num(p.shadeH, 220), drop = num(p.drop, 700), lc = hex(p.lightColor, '#ffd49a');
+    const black = tint('#1c1c1c', 0.5), wood = tint(hex(p.color, '#b8743e'), 0.6);
+    const top = ceilingMm - drop;
+    cyl(g, 60, 25, 0, ceilingMm - 12, 0, black, 24);
+    cyl(g, 5, drop, 0, ceilingMm - drop / 2, 0, black, 8);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(dia * 0.32 * M, 16, 12), glow(lc, on, lit));
+    core.position.y = (top - sh * 0.5) * M; g.add(core);
+    const rings = 6;
+    for (let i = 0; i < rings; i++) {
+      const f = (i + 0.5) / rings, y = top - sh * f;
+      const r = (dia / 2) * Math.sin(Math.PI * (0.15 + 0.8 * f)); // narrow at the top, widest below middle, closing at the bottom
+      const n = 10 + Math.round(r / 18), size = Math.max(40, r * 0.55);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + (i % 2) * (Math.PI / n);
+        const petal = new THREE.Mesh(new THREE.BoxGeometry(size * M, 3 * M, size * 0.9 * M), wood);
+        petal.position.set(Math.cos(a) * r * M, y * M, Math.sin(a) * r * M);
+        petal.rotation.y = -a;
+        petal.rotation.z = -0.9 + f * 0.6; // scales tilt outward and down, like a cone's
+        g.add(petal);
+      }
+    }
+    spot(g, lc, 4, 0, top - sh, 0, lit, on, -1, 60, 5);
+    lamp(g, lc, 0.6, 0, top - sh * 0.5, 0, lit, on, 3); // the glow through the petals, onto the ceiling too
   } else if (o.def.startsWith('pendant.')) {
     const r = rectOf(o.local), len = r?.w ?? num(p.length, 1050), wid = r?.d ?? num(p.width, 80), bh = num(p.bodyH, 60), bottom = num(p.bottom, 1600);
     const finish: Record<string, string> = { walnut: '#6b4429', 'light-oak': '#c9a273', 'matte-black': '#1f1e1d', white: '#ece9e3' };
     const lc = hex(p.lightColor, '#ffd7a0');
     box(g, len, bh, wid, 0, bottom + bh / 2, 0, tint(finish[String(p.finish)] ?? '#6b4429', 0.55));
     box(g, len - 30, 4, Math.min(18, wid - 10), 0, bottom + 2, 0, glow(lc, on, lit)); // the light strip underneath
-    lamp(g, lc, 1.6, 0, bottom - 80, 0, lit, on, 4);
+    spot(g, lc, 5, 0, bottom - 10, 0, lit, on, -1, 55, 5);
     const sup = o.zones.supports;
     const pts = sup && 'points' in sup ? sup.points : [{ x: -len / 4, y: 0 }, { x: len / 4, y: 0 }];
     for (const q of pts) {
@@ -286,7 +389,8 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     cyl(g, table ? 14 : 12, h - shadeH, 0, el + (h - shadeH) / 2, 0, body, 12);
     const shade = new THREE.Mesh(new THREE.CylinderGeometry(sd * 0.36 * M, sd / 2 * M, shadeH * M, 28, 1, true), new THREE.MeshStandardMaterial({ color: hex(p.shadeColor, '#f3ead8'), emissive: on ? lc : '#000000', emissiveIntensity: on ? (lit ? 0.9 : 0.25) : 0, side: THREE.DoubleSide, roughness: 0.9 }));
     shade.position.y = (el + h - shadeH / 2) * M; g.add(shade);
-    lamp(g, lc, table ? 1.2 : 2, 0, el + h - shadeH / 2, 0, lit, on, table ? 4 : 6);
+    spot(g, lc, table ? 2.5 : 4, 0, el + h - shadeH * 0.6, 0, lit, on, -1, 60, table ? 3 : 5);
+    lamp(g, lc, 0.25, 0, el + h - shadeH / 2, 0, lit, on, 2); // the shade's own glow
   } else if (o.def === 'tv.wall') {
     const r = rectOf(o.local), w = r?.w ?? 1218, t = r?.d ?? 30, h = Math.max(o.heightMm, 100), el = o.elevMm;
     box(g, w, h, t, 0, el + h / 2, 0, tint(hex(p.color, '#151515'), 0.3));
@@ -297,11 +401,11 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     box(g, len, th, wid, 0, o.elevMm + th / 2, 0, glow(lc, on, lit));
     // a few lights along the strip, so it washes the ceiling and walls
     const n = Math.max(1, Math.min(4, Math.round(len / 1500)));
-    for (let i = 0; i < n; i++) lamp(g, lc, 0.5, -len / 2 + (len * (i + 0.5)) / n, o.elevMm - 40, 0, lit, on, 2.5);
+    for (let i = 0; i < n; i++) spot(g, lc, 1.2, -len / 2 + (len * (i + 0.5)) / n, o.elevMm + th, 0, lit, on, 1, 80, 1.6);
   } else if (o.tags.includes('light')) {
     const s = o.local, rr = 'circle' in s ? s.circle.r : 75, lc = hex(p.lightColor, '#fff1dc');
     cyl(g, rr, Math.max(o.heightMm, 20), 0, o.elevMm + Math.max(o.heightMm, 20) / 2, 0, glow(lc, on, lit), 32);
-    lamp(g, lc, 1.4, 0, o.elevMm - 60, 0, lit, on, 5);
+    spot(g, lc, 5, 0, o.elevMm - 10, 0, lit, on, -1, 50, 6);
   } else {
     // unknown definition: the plan footprint as a box (the 2D-complete fallback)
     const r = rectOf(o.local), c = 'circle' in o.local ? o.local.circle.r * 2 : 0;

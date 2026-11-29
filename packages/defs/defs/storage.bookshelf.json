@@ -1,0 +1,23 @@
+{
+  "id": "storage.bookshelf",
+  "version": 1,
+  "name": "Bookshelf",
+  "category": "furniture",
+  "tags": ["furniture", "storage", "bookshelf"],
+  "params": {
+    "width": { "type": "length", "default": 600, "min": 300, "max": 1500, "label": "Width" },
+    "depth": { "type": "length", "default": 290, "min": 200, "max": 500, "label": "Depth" },
+    "height": { "type": "length", "default": 1780, "min": 800, "max": 2400, "label": "Height" },
+    "plinth": { "type": "length", "default": 70, "min": 0, "max": 200, "label": "Plinth" },
+    "color": { "type": "color", "default": "#5a3b26", "label": "Body" },
+    "accent": { "type": "color", "default": "#ece9e3", "label": "Doors" }
+  },
+  "mount": { "surface": "floor", "anchor": "edge", "rotations": [0, 90, 180, 270], "against": "wall" },
+  "plan": { "footprint": { "rect": { "w": "width", "d": "depth" } }, "symbol": "storage" },
+  "zones": { "body": { "rect": { "w": "width", "d": "depth" } } },
+  "body": { "height": "height", "elev": 0 },
+  "presets": {
+    "plank-cove": { "label": "Bookshelf, walnut and white", "params": { "color": "#5a3b26", "accent": "#ece9e3" } },
+    "dark-wenge": { "label": "Bookshelf, dark wenge", "params": { "color": "#2f241d", "accent": "#2f241d" } }
+  }
+}

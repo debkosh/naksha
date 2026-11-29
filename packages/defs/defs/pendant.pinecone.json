@@ -1,0 +1,101 @@
+{
+  "id": "pendant.pinecone",
+  "version": 1,
+  "name": "Pinecone pendant",
+  "category": "fixture",
+  "tags": [
+    "pendant",
+    "ceiling",
+    "light"
+  ],
+  "params": {
+    "diameter": {
+      "type": "length",
+      "default": 350,
+      "min": 200,
+      "max": 800,
+      "label": "Diameter"
+    },
+    "shadeH": {
+      "type": "length",
+      "default": 220,
+      "min": 120,
+      "max": 600,
+      "label": "Shade height"
+    },
+    "drop": {
+      "type": "length",
+      "default": 700,
+      "min": 100,
+      "max": 1500,
+      "step": 10,
+      "label": "Hanging length, ceiling to shade"
+    },
+    "color": {
+      "type": "color",
+      "default": "#b8743e",
+      "label": "Wood"
+    },
+    "lightColor": {
+      "type": "color",
+      "default": "#ffd49a",
+      "label": "Light"
+    },
+    "on": {
+      "type": "bool",
+      "default": true,
+      "label": "On"
+    }
+  },
+  "constraints": [
+    {
+      "expr": "room.ceiling - drop - shadeH - 600",
+      "message": "The shade would hang lower than 60 cm off the floor: shorten the drop."
+    }
+  ],
+  "mount": {
+    "surface": "ceiling",
+    "anchor": "centre",
+    "rotations": [
+      0
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "circle": {
+        "r": "diameter / 2"
+      }
+    },
+    "symbol": "light"
+  },
+  "zones": {
+    "supports": {
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  },
+  "body": {
+    "height": "shadeH",
+    "elev": "room.ceiling - drop - shadeH"
+  },
+  "presets": {
+    "lotus-2b": {
+      "label": "Pinecone pendant, Lotus 2B (35 cm)",
+      "params": {
+        "diameter": 350,
+        "shadeH": 220,
+        "drop": 700
+      }
+    },
+    "over-table": {
+      "label": "Pinecone pendant over a table",
+      "params": {
+        "drop": 1300
+      }
+    }
+  }
+}

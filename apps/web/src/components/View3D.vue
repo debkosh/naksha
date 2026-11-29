@@ -53,11 +53,10 @@ function addRoom(r: PlacedRoom) {
   const fl = new THREE.Mesh(new THREE.ShapeGeometry(shape), floorMat);
   fl.rotation.x = Math.PI / 2; fl.receiveShadow = true;
   content.add(fl);
-  if (!night.value) {
-    const ce = new THREE.Mesh(new THREE.ShapeGeometry(shape), ceilMat);
-    ce.rotation.x = Math.PI / 2; ce.position.y = H * M; ce.castShadow = true;
-    content.add(ce);
-  }
+  // the ceiling: seen only from inside; blocks the sun by day and catches the cove light at night
+  const ce = new THREE.Mesh(new THREE.ShapeGeometry(shape), ceilMat);
+  ce.rotation.x = Math.PI / 2; ce.position.y = H * M; ce.castShadow = true; ce.receiveShadow = true;
+  content.add(ce);
   for (const w of r.walls) {
     const out = { x: -w.inward.x, y: -w.inward.y };
     for (const p of w.pieces) {
@@ -111,8 +110,9 @@ function aimSun(rooms: PlacedRoom[], centre: THREE.Vector3, size: number) {
 function build() {
   if (!renderer) return;
   const isNight = night.value;
-  hemi.intensity = isNight ? 0.05 : 2.4; // day: sky light bouncing around the room; night: nearly dark
-  sun.intensity = isNight ? 0 : 3;
+  // day: a strong sun through the openings, with a little sky light bouncing around; night: nearly dark
+  hemi.intensity = isNight ? 0.04 : 1.3;
+  sun.intensity = isNight ? 0 : 7;
   sun.castShadow = !isNight;
   scene.background = new THREE.Color(isNight ? 0x0a0b10 : 0xcfdae3);
   scene.remove(content);
@@ -174,6 +174,7 @@ onMounted(() => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; // keeps sun patches and light pools from blowing out
   el.prepend(renderer.domElement);
   renderer.domElement.addEventListener('pointerdown', onDown);
   renderer.domElement.addEventListener('pointerup', onUp);
