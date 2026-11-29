@@ -2,19 +2,23 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { updateObject } from '@debkosh/naksha-core';
 import { useStore } from '../lib/store';
+import { registry } from '../lib/defs';
 import { placeLevel, placeRoom, type PlacedRoom } from '../lib/level';
 import { buildItem } from '../lib/models';
 
 /*
- * 3D from the same model: walls extruded to each room's ceiling with gaps for doors,
- * windows and openings; items as boxes from their plan snapshot (the fallback for every
- * item until model generators land), fans with a spinning blade disc.
+ * 3D from the same model. Day: the room has a ceiling (seen only from inside, so you can
+ * still look down into it) and the sun casts shadows, so daylight comes in only through the
+ * windows and openings. Night: only the room's own lights. Tap a light to cycle it
+ * warm → natural → cool → off.
  */
 const st = useStore();
 const host = ref<HTMLDivElement>();
 const whole = ref(false);
-const lit = ref(false);
+const night = ref(false);
+const note = ref('');
 let hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, framed = '';
 const noGL = ref(false);
 let renderer: THREE.WebGLRenderer | null = null, scene: THREE.Scene, camera: THREE.PerspectiveCamera, controls: OrbitControls;
@@ -23,17 +27,23 @@ const M = 0.001; // mm → m
 
 const wallMat = new THREE.MeshStandardMaterial({ color: 0xf2eee7, roughness: 0.9 });
 const floorMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c6, roughness: 0.6, side: THREE.DoubleSide });
-const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfd8e6, transparent: true, opacity: 0.25 });
+// faces down: visible from inside the room, invisible from above, but still blocks the sun
+const ceilMat = new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.9, side: THREE.FrontSide, shadowSide: THREE.DoubleSide });
+const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfd8e6, transparent: true, opacity: 0.2 });
 
-function slab(a: { x: number; y: number }, b: { x: number; y: number }, z0: number, z1: number, thick: number, out: { x: number; y: number }, mat: THREE.Material) {
+/** Light colours a tap cycles through. */
+const TEMPS = [{ name: 'warm', c: '#ffd49a' }, { name: 'natural', c: '#fff1dc' }, { name: 'cool', c: '#e3eeff' }];
+
+function slab(a: { x: number; y: number }, b: { x: number; y: number }, z0: number, z1: number, thick: number, out: { x: number; y: number }, mat: THREE.Material, shadow = true) {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   if (len < 1 || z1 - z0 < 1) return;
-  const g = new THREE.BoxGeometry(len * M, (z1 - z0) * M, thick * M);
-  const m = new THREE.Mesh(g, mat);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len * M, (z1 - z0) * M, thick * M), mat);
   // walls sit just outside the room's floor outline
   const cx = (a.x + b.x) / 2 + out.x * thick / 2, cy = (a.y + b.y) / 2 + out.y * thick / 2;
   m.position.set(cx * M, ((z0 + z1) / 2) * M, cy * M);
   m.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
+  m.castShadow = shadow; m.receiveShadow = shadow;
   content.add(m);
 }
 
@@ -41,14 +51,19 @@ function addRoom(r: PlacedRoom) {
   const H = r.ceilingMm, T = 100;
   const shape = new THREE.Shape(r.outline.map((p) => new THREE.Vector2(p.x * M, p.y * M)));
   const fl = new THREE.Mesh(new THREE.ShapeGeometry(shape), floorMat);
-  fl.rotation.x = Math.PI / 2;
+  fl.rotation.x = Math.PI / 2; fl.receiveShadow = true;
   content.add(fl);
+  if (!night.value) {
+    const ce = new THREE.Mesh(new THREE.ShapeGeometry(shape), ceilMat);
+    ce.rotation.x = Math.PI / 2; ce.position.y = H * M; ce.castShadow = true;
+    content.add(ce);
+  }
   for (const w of r.walls) {
     const out = { x: -w.inward.x, y: -w.inward.y };
     for (const p of w.pieces) {
       const top = p.top ?? 2130;
       if (p.kind === 'wall') slab(p.a, p.b, 0, H, T, out, wallMat);
-      else if (p.kind === 'window') { slab(p.a, p.b, 0, p.sill ?? 900, T, out, wallMat); slab(p.a, p.b, top, H, T, out, wallMat); slab(p.a, p.b, p.sill ?? 900, top, 10, out, glassMat); }
+      else if (p.kind === 'window') { slab(p.a, p.b, 0, p.sill ?? 900, T, out, wallMat); slab(p.a, p.b, top, H, T, out, wallMat); slab(p.a, p.b, p.sill ?? 900, top, 10, out, glassMat, false); }
       else slab(p.a, p.b, top, H, T, out, wallMat); // doors and openings: wall above
     }
   }
@@ -56,19 +71,50 @@ function addRoom(r: PlacedRoom) {
 }
 
 function addItem(o: PlacedRoom['objects'][number], ceilingMm: number) {
-  const g = buildItem(o, ceilingMm, spinners, lit.value);
+  const g = buildItem(o, ceilingMm, spinners, night.value);
   g.position.x = o.centre.x * M;
   g.position.z = o.centre.y * M;
   g.rotation.y = (-o.rot * Math.PI) / 180;
+  const isLight = o.tags.includes('light') || o.tags.includes('lamp') || o.tags.includes('pendant');
+  g.userData = { itemId: o.id, isLight };
+  g.traverse((x) => { if (x instanceof THREE.Mesh) { x.castShadow = !isLight; x.receiveShadow = true; } });
   content.add(g);
+  if (isLight) {
+    // lights are small: give each a bigger, invisible target to tap
+    g.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.25, Math.min(Math.max(s.x, s.z) / 2, 0.6)), 8, 6), hitMat);
+    hit.position.copy(g.worldToLocal(c.clone()));
+    g.add(hit);
+  }
+}
+
+/**
+ * The sun comes in through the wall with the most glass and openings, at 35° up. With
+ * none, from the front-left.
+ */
+function aimSun(rooms: PlacedRoom[], centre: THREE.Vector3, size: number) {
+  let best = { area: 0, dir: { x: 0.6, y: 0.8 } };
+  for (const r of rooms) for (const w of r.walls) {
+    const area = w.pieces.reduce((a, p) => a + (['window', 'opening', 'sliding', 'door2'].includes(p.kind) ? Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y) : 0), 0);
+    if (area > best.area) best = { area, dir: w.inward };
+  }
+  const el = (35 * Math.PI) / 180, k = size + 6;
+  // light travels along the wall's inward normal (from outside into the room) and down
+  sun.position.set(centre.x - best.dir.x * Math.cos(el) * k, centre.y + Math.sin(el) * k, centre.z - best.dir.y * Math.cos(el) * k);
+  sun.target.position.copy(centre);
+  const cam = sun.shadow.camera, half = size / 2 + 1.5;
+  cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half; cam.near = 0.5; cam.far = k * 2 + 10;
+  cam.updateProjectionMatrix();
 }
 
 function build() {
   if (!renderer) return;
-  // lights on: an evening room, lit only by its own lamps, strips and fittings
-  hemi.intensity = lit.value ? 0.08 : 1.1;
-  sun.intensity = lit.value ? 0 : 1.2;
-  scene.background = new THREE.Color(lit.value ? 0x0c0b0a : 0x1e1c1a);
+  const isNight = night.value;
+  hemi.intensity = isNight ? 0.05 : 2.4; // day: sky light bouncing around the room; night: nearly dark
+  sun.intensity = isNight ? 0 : 3;
+  sun.castShadow = !isNight;
+  scene.background = new THREE.Color(isNight ? 0x0a0b10 : 0xcfdae3);
   scene.remove(content);
   content.traverse((x) => { if (x instanceof THREE.Mesh) x.geometry.dispose(); });
   content = new THREE.Group(); spinners = [];
@@ -77,32 +123,70 @@ function build() {
     const rooms = whole.value && st.level ? placeLevel(h, st.level.id) : st.room ? [placeRoom(h, { ...st.room, place: { x: 0, y: 0, rot: 0 } })] : [];
     rooms.forEach(addRoom);
     const box = new THREE.Box3().setFromObject(content);
-    // frame the view only when what's shown changes, not on every edit or lights toggle
-    const key = `${st.room?.id}|${st.level?.id}|${whole.value}`;
-    if (!box.isEmpty() && key !== framed) {
-      framed = key;
+    if (!box.isEmpty()) {
       const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
-      // look down into the room at a steep angle, so walls don't hide what's inside
       const d = Math.max(sz.x, sz.z);
-      controls.target.set(c.x, 0.6, c.z);
-      camera.position.set(c.x + d * 0.15, d * 0.95 + 1.5, c.z + d * 0.45);
+      aimSun(rooms, c, d);
+      // frame the view only when what's shown changes, not on every edit or toggle
+      const key = `${st.room?.id}|${st.level?.id}|${whole.value}`;
+      if (key !== framed) {
+        framed = key;
+        controls.target.set(c.x, 0.6, c.z);
+        camera.position.set(c.x + d * 0.15, d * 0.95 + 1.5, c.z + d * 0.45);
+      }
     }
   }
   scene.add(content);
+}
+
+/* tap a light to cycle it: warm → natural → cool → off → warm */
+let downAt: { x: number; y: number } | null = null;
+const ray = new THREE.Raycaster();
+function onDown(e: PointerEvent) { downAt = { x: e.clientX, y: e.clientY }; }
+function onUp(e: PointerEvent) {
+  if (!downAt || !renderer || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) { downAt = null; return; }
+  downAt = null;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  for (const hit of ray.intersectObjects(content.children, true)) {
+    let o: THREE.Object3D | null = hit.object;
+    while (o && !o.userData.itemId) o = o.parent;
+    if (!o) continue;
+    if (!o.userData.isLight) return; // the first thing hit isn't a light: leave it
+    cycle(o.userData.itemId as string);
+    return;
+  }
+}
+function cycle(id: string) {
+  const it = st.home?.objects.find((x) => x.id === id);
+  if (!it) return;
+  const on = it.params.on !== false;
+  const i = TEMPS.findIndex((t) => t.c === String(it.params.lightColor ?? '').toLowerCase());
+  const next = !on ? { on: true, t: TEMPS[0]! } : i < 0 ? { on: true, t: TEMPS[1]! } : i < TEMPS.length - 1 ? { on: true, t: TEMPS[i + 1]! } : { on: false, t: TEMPS[0]! };
+  st.edit((p) => updateObject(p, id, registry, { params: { on: next.on, ...(next.on ? { lightColor: next.t.c } : {}) } }));
+  note.value = `${it.name}: ${next.on ? next.t.name : 'off'}`;
+  setTimeout(() => { if (note.value.startsWith(it.name)) note.value = ''; }, 1800);
 }
 
 onMounted(() => {
   const el = host.value!;
   try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch { renderer = null; noGL.value = true; return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   el.prepend(renderer.domElement);
+  renderer.domElement.addEventListener('pointerdown', onDown);
+  renderer.domElement.addEventListener('pointerup', onUp);
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1e1c1a);
   camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  hemi = new THREE.HemisphereLight(0xfffaf2, 0x6d665c, 1.1); scene.add(hemi);
-  sun = new THREE.DirectionalLight(0xfff6e8, 1.2); sun.position.set(5, 10, 3); scene.add(sun);
+  hemi = new THREE.HemisphereLight(0xe8f0ff, 0x8a7f70, 0.45); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xfff3df, 3.2);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  scene.add(sun, sun.target);
   const size = () => { const r = el.getBoundingClientRect(); renderer!.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); };
   ro = new ResizeObserver(size); ro.observe(el); size();
   build();
@@ -117,19 +201,32 @@ onMounted(() => {
   raf = requestAnimationFrame(loop);
 });
 onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); renderer?.dispose(); });
-watch(() => [st.version, st.room?.id, st.level?.id, whole.value, lit.value], build);
+watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value], build);
 </script>
 
 <template>
-  <div ref="host" class="v3">
-    <div class="tb"><button class="btn" :aria-pressed="whole" @click="whole = !whole">{{ whole ? 'Whole floor' : 'This room' }}</button><button class="btn" :aria-pressed="lit" @click="lit = !lit">{{ lit ? '💡 Lights on' : 'Lights off' }}</button></div>
-    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : 'Drag to orbit, pinch or scroll to zoom. Fans spin; tap the floor plan to edit.' }}</div>
+  <div ref="host" class="v3" :class="{ night }">
+    <div class="tb">
+      <button class="btn" :aria-pressed="whole" @click="whole = !whole">{{ whole ? 'Whole floor' : 'This room' }}</button>
+      <div class="seg" role="group" aria-label="Time of day">
+        <button :aria-pressed="!night" @click="night = false">☀ Day</button>
+        <button :aria-pressed="night" @click="night = true">☾ Night</button>
+      </div>
+    </div>
+    <div v-if="note" class="note" role="status">{{ note }}</div>
+    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? 'Night: only the room’s own lights. Tap a light to switch it warm → natural → cool → off.' : 'Day: sunlight comes in through the windows and openings. Tap a light to switch it.' }}</div>
   </div>
 </template>
 
 <style scoped>
-.v3 { position: relative; height: 100%; min-height: 320px; border-radius: 14px; overflow: hidden; background: #1e1c1a; border: 1px solid var(--line); }
+.v3 { position: relative; height: 100%; min-height: 320px; border-radius: 14px; overflow: hidden; background: #cfdae3; border: 1px solid var(--line); }
+.v3.night { background: #0a0b10; }
 .v3 :deep(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
 .tb { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; z-index: 2; }
-.msg { position: absolute; inset: auto 0 0 0; padding: 8px; color: #ddd; font-size: 12px; text-align: center; pointer-events: none; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper); }
+.seg button { border: 0; background: none; color: var(--ink); padding: 0 12px; min-height: 36px; cursor: pointer; font: 600 13px Inter, sans-serif; }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.note { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); background: rgba(20, 18, 16, .8); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; z-index: 2; }
+.msg { position: absolute; inset: auto 0 0 0; padding: 8px; color: #333; font-size: 12px; text-align: center; pointer-events: none; background: rgba(255, 255, 255, .55); }
+.v3.night .msg { color: #ddd; background: rgba(0, 0, 0, .4); }
 </style>
