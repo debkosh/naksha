@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { updateObject } from '@debkosh/naksha-core';
 import { useStore } from '../lib/store';
 import { registry } from '../lib/defs';
@@ -141,6 +142,21 @@ function bounce(rooms: PlacedRoom[]) {
   litNote.value = watts > 0 ? `${Math.round(watts)} W on · ${perM2.toFixed(1)} W/m²` : 'All lights off';
 }
 
+/* camera: from above (the default), or inside the room at eye level from a corner */
+let corner = 0;
+function frame(inside: boolean) {
+  const box = new THREE.Box3().setFromObject(content);
+  if (box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), d = Math.max(sz.x, sz.z);
+  if (!inside) { controls.target.set(c.x, 0.6, c.z); camera.position.set(c.x + d * 0.15, d * 0.95 + 1.5, c.z + d * 0.45); return; }
+  // four corners, 40 cm in from the walls' outer box; each press moves to the next
+  const pts = [[box.min.x, box.min.z], [box.max.x, box.min.z], [box.max.x, box.max.z], [box.min.x, box.max.z]] as const;
+  const [x, z] = pts[corner++ % 4]!;
+  const ix = x + Math.sign(c.x - x) * 0.6, iz = z + Math.sign(c.z - z) * 0.6;
+  camera.position.set(ix, 1.5, iz);
+  controls.target.set(c.x, 1.2, c.z);
+}
+
 function build() {
   if (!renderer) return;
   const isNight = night.value;
@@ -166,11 +182,7 @@ function build() {
       aimSun(rooms, c, d);
       // frame the view only when what's shown changes, not on every edit or toggle
       const key = `${st.room?.id}|${st.level?.id}|${whole.value}`;
-      if (key !== framed) {
-        framed = key;
-        controls.target.set(c.x, 0.6, c.z);
-        camera.position.set(c.x + d * 0.15, d * 0.95 + 1.5, c.z + d * 0.45);
-      }
+      if (key !== framed) { framed = key; frame(false); }
     }
   }
   scene.add(content);
@@ -209,6 +221,7 @@ onMounted(() => {
   const el = host.value!;
   try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch { renderer = null; noGL.value = true; return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  RectAreaLightUniformsLib.init(); // LED strips are area lights
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; // keeps sun patches and light pools from blowing out
@@ -246,6 +259,10 @@ watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value], b
   <div ref="host" class="v3" :class="{ night }">
     <div class="tb">
       <button class="btn" :aria-pressed="whole" @click="whole = !whole">{{ whole ? 'Whole floor' : 'This room' }}</button>
+      <div class="seg" role="group" aria-label="Camera">
+        <button @click="frame(false)">Above</button>
+        <button title="Eye level from a corner; press again for the next corner" @click="frame(true)">Inside</button>
+      </div>
       <div class="seg" role="group" aria-label="Time of day">
         <button :aria-pressed="!night" @click="night = false">☀ Day</button>
         <button :aria-pressed="night" @click="night = true">☾ Night</button>

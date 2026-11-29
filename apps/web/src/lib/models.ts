@@ -402,10 +402,13 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
   } else if (o.def === 'light.strip') {
     const r = rectOf(o.local), len = r?.w ?? 1000, wid = r?.d ?? 17, th = Math.max(o.heightMm, 4), lc = hex(p.lightColor, '#ffcf90');
     box(g, len, th, wid, 0, o.elevMm + th / 2, 0, glow(lc, on, lit));
-    // a few lights along the strip, so it washes the ceiling and walls
-    const n = Math.max(1, Math.min(4, Math.round(len / 1500)));
-    const segW = (num(p.wattsPerM, 10) * len) / 1000 / n;
-    for (let i = 0; i < n; i++) spot(g, lc, segW * 0.08, -len / 2 + (len * (i + 0.5)) / n, o.elevMm + th, 0, lit, on, 1, 80, 1.6);
+    // one continuous source the length of the strip, washing up onto the ceiling (no hot spots)
+    if (lit && on) {
+      const area = new THREE.RectAreaLight(lc, num(p.wattsPerM, 10) * 0.45, len * M, Math.max(wid, 20) * M);
+      area.position.set(0, (o.elevMm + th + 2) * M, 0);
+      area.rotation.x = Math.PI / 2; // a light's −z is where it shines: turn it to face up
+      g.add(area);
+    }
   } else if (o.tags.includes('light')) {
     const s = o.local, rr = 'circle' in s ? s.circle.r : 75, lc = hex(p.lightColor, '#fff1dc');
     cyl(g, rr, Math.max(o.heightMm, 20), 0, o.elevMm + Math.max(o.heightMm, 20) / 2, 0, glow(lc, on, lit), 32);
