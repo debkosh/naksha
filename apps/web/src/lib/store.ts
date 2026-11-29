@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, toRaw, watch } from 'vue';
-import { canonicalJSON, check, importRoomSketch, sampleHome, unfoldNooks, layout, newHome, roomView, solve, type Id, type Project, type RSFile, type Unit } from '@debkosh/naksha-core';
+import { canonicalJSON, check, importRoomSketch, reid, sampleHome, unfoldNooks, layout, newHome, roomView, solve, type Id, type Project, type RSFile, type Unit } from '@debkosh/naksha-core';
 import { deleteHome, getKV, loadHomes, persist, saveHome, setKV } from './db';
 import { registry, rules } from './defs';
 import { loadConfig, syncHomes, type SyncConfig } from './sync';
+import { homeFromAddress } from './share';
 import sample from '@debkosh/naksha-defs/samples/home.naksha.json';
 
 /** A plain copy. JSON, not structuredClone: edits can leave reactive proxies inside arrays. */
@@ -72,8 +73,36 @@ export const useStore = defineStore('naksha', () => {
   function changed(h: Project) {
     version.value++;
     refreshUndo();
+    if (transient.value[h.id]) return; // a shared plan opened from a link: never saved or synced
     void saveHome(clone(h));
     scheduleSync();
+  }
+
+  /* ---------- shared plans opened from a link: shown, not saved, not synced ---------- */
+  /** Home id → where it came from. */
+  const transient = ref<Record<Id, string>>({});
+  const linkError = ref('');
+  const keepTransient = () => homes.value.filter((h) => transient.value[h.id]);
+  function openTransient(p: Project, source: string) {
+    // opening a link to a home this device already has: show it alongside, under new ids
+    if (homes.value.some((h) => h.id === p.id)) p = reid(p);
+    homes.value.push(p);
+    transient.value = { ...transient.value, [p.id]: source };
+    select(p.id);
+  }
+  /** Keep a shared plan: a copy with new ids, saved and synced like any home. */
+  function saveCopy(id: Id) {
+    const h = homes.value.find((x) => x.id === id);
+    if (!h) return;
+    const copy = reid(clone(h));
+    closeTransient(id);
+    addHome(copy);
+  }
+  function closeTransient(id: Id) {
+    homes.value = homes.value.filter((h) => h.id !== id);
+    const { [id]: _gone, ...rest } = transient.value;
+    transient.value = rest;
+    if (homeId.value === id) select(homes.value[0]?.id ?? null);
   }
 
   function swapHome(to: Project) {
@@ -107,6 +136,7 @@ export const useStore = defineStore('naksha', () => {
   }
   function createHome(name: string) { addHome(newHome(name)); }
   async function removeHome(id: Id) {
+    if (transient.value[id]) { closeTransient(id); return; }
     homes.value = homes.value.filter((h) => h.id !== id);
     await deleteHome(id);
     undoStack.delete(id); redoStack.delete(id);
@@ -136,14 +166,14 @@ export const useStore = defineStore('naksha', () => {
     syncState.value = { ...syncState.value, busy: true };
     const v0 = version.value;
     try {
-      const res = await syncHomes(cfg, homes.value.map(clone));
+      const res = await syncHomes(cfg, homes.value.filter((h) => !transient.value[h.id]).map(clone));
       for (const h of res.homes) if (unfoldNooks(h)) version.value++; // older devices may still send nook pieces
       if (version.value === v0) {
-        homes.value = res.homes;
+        homes.value = [...res.homes, ...keepTransient()];
         for (const h of res.homes) await saveHome(h);
         const ids = new Set(res.homes.map((h) => h.id));
         for (const old of await loadHomes()) if (!ids.has(old.id)) await deleteHome(old.id);
-        if (!res.homes.some((h) => h.id === homeId.value)) select(res.homes[0]?.id ?? null);
+        if (!homes.value.some((h) => h.id === homeId.value)) select(homes.value[0]?.id ?? null);
         else select(homeId.value, levelId.value, roomId.value);
       } else scheduleSync(500); // edits came in meanwhile: their turn next
       syncState.value = { busy: false, at: Date.now() };
@@ -177,7 +207,9 @@ export const useStore = defineStore('naksha', () => {
     homes.value = await loadHomes();
     // nooks used to be wall pieces; they are outline walls now
     for (const h of homes.value) if (unfoldNooks(h)) await saveHome(clone(h));
-    if (!homes.value.length) {
+    let shared: Awaited<ReturnType<typeof homeFromAddress>> = null;
+    try { shared = await homeFromAddress(); } catch (e) { linkError.value = (e as Error).message; }
+    if (!homes.value.length && !shared) {
       const p = sampleHome(sample as unknown as Project);
       homes.value = [p];
       await saveHome(clone(p));
@@ -187,7 +219,8 @@ export const useStore = defineStore('naksha', () => {
     const v = (await getKV<View>('view')) ?? 'plan';
     view.value = v;
     if (sel && homes.value.some((h) => h.id === sel.home)) select(sel.home, sel.level, sel.room);
-    else select(homes.value[0]!.id);
+    else select(homes.value[0]?.id ?? null);
+    if (shared) openTransient(shared.home, shared.source);
     syncCfg.value = (await loadConfig()) ?? null;
     ready.value = true;
     if (syncCfg.value) void runSync();
@@ -198,6 +231,6 @@ export const useStore = defineStore('naksha', () => {
 
   return {
     homes, homeId, levelId, roomId, view, ready, version, home, levels, level, rooms, room, unit, solved, findings, canUndo, canRedo,
-    syncCfg, syncState, select, edit, undo, redo, createHome, addHome, removeHome, importSample, runSync, setSync, init, registry,
+    syncCfg, syncState, transient, linkError, saveCopy, closeTransient, select, edit, undo, redo, createHome, addHome, removeHome, importSample, runSync, setSync, init, registry,
   };
 });

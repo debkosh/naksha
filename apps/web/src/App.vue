@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { addCove, addLevel, addObject, setLayer, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
 import { useStore } from './lib/store';
 import { registry } from './lib/defs';
+import { existingLink, shareHome } from './lib/share';
 import PlanView from './components/PlanView.vue';
 import FloorView from './components/FloorView.vue';
 const View3D = defineAsyncComponent(() => import('./components/View3D.vue'));
@@ -21,7 +22,22 @@ const selWall = ref<string | null>(null), selObj = ref<string | null>(null);
 const placing = ref<{ def: string; preset?: string } | null>(null);
 const drawing = ref<{ name: string } | null>(null);
 const tab = ref<'walls' | 'items'>('walls');
-const dialog = ref<'sync' | 'data' | 'room' | null>(null);
+const dialog = ref<'sync' | 'data' | 'room' | 'share' | null>(null);
+const shareLink = ref(''), shareErr = ref(''), shareBusy = ref(false), copied = ref(false);
+async function openShare() {
+  dialog.value = 'share'; shareErr.value = ''; copied.value = false;
+  shareLink.value = (st.home && (await existingLink(st.home.id))) || '';
+  if (!shareLink.value) await doShare();
+}
+async function doShare() {
+  const h = st.home;
+  if (!h) return;
+  shareBusy.value = true; shareErr.value = ''; copied.value = false;
+  try { shareLink.value = await shareHome(JSON.parse(JSON.stringify(h))); }
+  catch (e) { shareErr.value = (e as Error).message; }
+  finally { shareBusy.value = false; }
+}
+async function copyShare() { await navigator.clipboard.writeText(shareLink.value); copied.value = true; }
 const toast = ref('');
 const UNIT_LABEL: Record<Unit, string> = { mm: 'mm', cm: 'cm', m: 'm', in: 'in', ftin: 'ft · in' };
 
@@ -135,7 +151,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
   <div v-else class="wrap">
     <header class="top">
       <select class="home" :value="st.homeId ?? ''" aria-label="Home" @change="st.select(($event.target as HTMLSelectElement).value)">
-        <option v-for="h in st.homes" :key="h.id" :value="h.id">{{ h.name }}</option>
+        <option v-for="h in st.homes" :key="h.id" :value="h.id">{{ st.transient[h.id] ? `🔗 ${h.name} (shared)` : h.name }}</option>
       </select>
       <details class="menu">
         <summary class="btn" aria-label="Home menu">⋯</summary>
@@ -143,6 +159,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           <button @click="newHome">New home</button>
           <button :disabled="!st.home" @click="renameHome">Rename home</button>
           <button :disabled="!st.home" class="warn" @click="deleteHome">Delete home</button>
+          <button :disabled="!st.home || !!st.transient[st.homeId ?? '']" @click="openShare">Share link…</button>
           <button @click="dialog = 'data'">Export / import</button>
         </div>
       </details>
@@ -153,6 +170,12 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
       <button class="btn sync" :title="st.syncState.error ?? ''" @click="dialog = 'sync'"><i :class="syncDot"></i>{{ syncLabel }}</button>
     </header>
 
+    <p v-if="st.linkError" class="banner err">{{ st.linkError }} <button class="link" @click="st.linkError = ''">Dismiss</button></p>
+    <p v-if="st.home && st.transient[st.home.id]" class="banner">
+      <b>Shared plan</b> from {{ st.transient[st.home.id] }}. You can look around and try changes; nothing is saved on this device.
+      <button class="btn pri" @click="st.saveCopy(st.home.id)">Save a copy</button>
+      <button class="btn" @click="st.closeTransient(st.home.id)">Close</button>
+    </p>
     <template v-if="st.home">
       <nav class="floors">
         <button v-for="l in st.levels" :key="l.id" class="chip" :aria-pressed="l.id === st.level?.id" @click="st.select(st.homeId, l.id)" @dblclick="renameFloor">{{ l.name }}</button>
@@ -215,6 +238,19 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 
     <SyncDialog v-if="dialog === 'sync'" @close="dialog = null" />
     <DataDialog v-if="dialog === 'data'" @close="dialog = null" />
+    <div v-if="dialog === 'share'" class="ov" role="dialog" aria-modal="true" aria-label="Share link" @click.self="dialog = null">
+      <div class="card">
+        <div class="row"><b>Share link</b><button class="btn" @click="dialog = null">Close</button></div>
+        <p v-if="shareBusy">Encrypting and uploading…</p>
+        <template v-else-if="shareLink">
+          <p>Anyone with this link can see <b>{{ st.home?.name }}</b>. It opens as a shared plan they can look round, or save a copy of.</p>
+          <input class="in" :value="shareLink" readonly aria-label="Share link" @focus="($event.target as HTMLInputElement).select()" />
+          <div class="row"><button class="btn pri" @click="copyShare">{{ copied ? 'Copied' : 'Copy link' }}</button><button class="btn" @click="doShare">Update with my latest changes</button></div>
+          <p class="note">The plan is encrypted in your browser; the key is the part after # and never reaches the server. Updating keeps the same link: whoever has it sees the new version when they reload.</p>
+        </template>
+        <p v-if="shareErr" class="err">{{ shareErr }}</p>
+      </div>
+    </div>
     <NewRoom v-if="dialog === 'room'" @close="dialog = null" @create="createRoom" />
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
@@ -247,6 +283,13 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .modebar { position: absolute; left: 8px; bottom: 44px; display: flex; gap: 8px; align-items: center; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
 .bar3d { position: absolute; left: 8px; bottom: 44px; z-index: 3; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; max-width: calc(100% - 16px); }
 .bar3d b { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.banner { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.banner.err { color: var(--red); }
+.ov { position: fixed; inset: 0; background: rgba(10, 12, 16, .7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+.ov .card { background: var(--paper); border-radius: 14px; padding: 16px; max-width: 560px; width: 100%; }
+.ov .row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.ov .in { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; background: var(--bg); color: var(--ink); font: 13px ui-monospace, Menlo, monospace; }
+.err { color: var(--red); font-size: 13px; }
 .locked { font-size: 13px; background: var(--soft); border-radius: 9px; padding: 8px 10px; margin: 4px 0 8px; }
 .link { border: 0; background: none; color: var(--blue); cursor: pointer; font: inherit; padding: 0; }
 .plain { border: 0; padding: 0; margin: 0; min-width: 0; }
