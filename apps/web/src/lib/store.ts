@@ -4,8 +4,7 @@ import { canonicalJSON, check, importRoomSketch, reid, sampleHome, unfoldNooks, 
 import { deleteHome, getKV, loadHomes, persist, saveHome, setKV } from './db';
 import { registry, rules } from './defs';
 import { loadConfig, syncHomes, type SyncConfig } from './sync';
-import { homeFromAddress } from './share';
-import sample from '@debkosh/naksha-defs/samples/home.naksha.json';
+import { fetchSample, homeFromAddress } from './share';
 
 /** A plain copy. JSON, not structuredClone: edits can leave reactive proxies inside arrays. */
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(toRaw(x))) as T;
@@ -144,9 +143,9 @@ export const useStore = defineStore('naksha', () => {
     version.value++;
     scheduleSync();
   }
-  function importSample() {
-    const p = sampleHome(sample as unknown as Project);
-    addHome(p);
+  /** Add the sample home, fetched from naksha.debkosh.com/shared/sample.naksha.json. */
+  async function importSample() {
+    addHome(sampleHome(await fetchSample()));
   }
 
   /* ---------- sync ---------- */
@@ -210,7 +209,8 @@ export const useStore = defineStore('naksha', () => {
     let shared: Awaited<ReturnType<typeof homeFromAddress>> = null;
     try { shared = await homeFromAddress(); } catch (e) { linkError.value = (e as Error).message; }
     if (!homes.value.length && !shared) {
-      const p = sampleHome(sample as unknown as Project);
+      // first run: the sample from the site (or an empty home when offline)
+      const p = await fetchSample().then((s) => sampleHome(s)).catch(() => newHome('My home'));
       homes.value = [p];
       await saveHome(clone(p));
       await setKV('seeded', { id: p.id, sig: canonicalJSON(p) });

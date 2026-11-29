@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { check, counterIds, layout, pose, roomView, sampleHome, solve, toRecords, type Project } from '../src/index.js';
 import { rules } from './helpers.js';
 
-const source = JSON.parse(readFileSync(new URL('../../defs/samples/home.naksha.json', import.meta.url), 'utf8')) as Project;
+const source = JSON.parse(readFileSync(new URL('../../../apps/web/public/shared/sample.naksha.json', import.meta.url), 'utf8')) as Project;
 
 describe('sample home (as Sudipta arranged it)', () => {
   const p = sampleHome(source, { ids: counterIds('h') });

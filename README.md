@@ -20,6 +20,13 @@ wall, segment, reading and item is its own record, so edits on two devices to di
 both survive. The browser reaches memd through this site's `/relay/` (memd sends no CORS
 headers); the relay forwards only allowlisted hosts' `/sync` paths.
 
+## Sharing a plan
+
+Shared homes are plain `naksha/1` files on the site, in `apps/web/public/shared/`:
+`naksha.debkosh.com/?home=<name>` opens `/shared/<name>.naksha.json` as a shared plan (shown,
+not saved or synced; a reload fetches the file again). `?home=<any address>` works for files
+elsewhere. The sample home is `/shared/sample.naksha.json`.
+
 ## CLI
 
 ```sh

@@ -49,10 +49,11 @@ async function file(e: Event) {
       <h3>Export this home</h3>
       <div class="row"><button class="btn pri" @click="download">Download file</button><button class="btn" @click="copy">Copy JSON</button></div>
       <p class="note">The file is the whole home, every reading included (naksha/1). Keep it anywhere; import it on any device.</p>
+      <p class="note"><b>To share a plan:</b> a home file placed at <code>naksha.debkosh.com/shared/&lt;name&gt;.naksha.json</code> opens for anyone at <code>naksha.debkosh.com/?home=&lt;name&gt;</code>, as a shared plan they can look round or save a copy of. Reloading fetches the file again. Any web address works too: <code>?home=https://…</code></p>
       <h3>Import</h3>
       <input type="file" accept=".json,application/json" aria-label="Import a file" @change="file" />
       <textarea v-model="text" placeholder="…or paste a naksha home or a Room Sketch export" aria-label="Paste data"></textarea>
-      <div class="row"><button class="btn pri" :disabled="!text.trim()" @click="load(text)">Add as a home</button><button class="btn" @click="st.importSample(); msg = 'Added the sample home.'">Add the sample home</button></div>
+      <div class="row"><button class="btn pri" :disabled="!text.trim()" @click="load(text)">Add as a home</button><button class="btn" @click="st.importSample().then(() => (msg = 'Added the sample home.')).catch((e) => { bad = true; msg = e.message; })">Add the sample home</button></div>
       <p v-if="msg" :class="bad ? 'err' : 'ok'">{{ msg }}</p>
     </div>
   </div>

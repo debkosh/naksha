@@ -3,7 +3,6 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { addCove, addLevel, addObject, duplicateObject, setLayer, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
 import { useStore } from './lib/store';
 import { registry } from './lib/defs';
-import { existingLink, shareHome } from './lib/share';
 import PlanView from './components/PlanView.vue';
 import FloorView from './components/FloorView.vue';
 const View3D = defineAsyncComponent(() => import('./components/View3D.vue'));
@@ -22,22 +21,7 @@ const selWall = ref<string | null>(null), selObj = ref<string | null>(null);
 const placing = ref<{ def: string; preset?: string } | null>(null);
 const drawing = ref<{ name: string } | null>(null);
 const tab = ref<'walls' | 'items'>('walls');
-const dialog = ref<'sync' | 'data' | 'room' | 'share' | null>(null);
-const shareLink = ref(''), shareErr = ref(''), shareBusy = ref(false), copied = ref(false);
-async function openShare() {
-  dialog.value = 'share'; shareErr.value = ''; copied.value = false;
-  shareLink.value = (st.home && (await existingLink(st.home.id))) || '';
-  if (!shareLink.value) await doShare();
-}
-async function doShare() {
-  const h = st.home;
-  if (!h) return;
-  shareBusy.value = true; shareErr.value = ''; copied.value = false;
-  try { shareLink.value = await shareHome(JSON.parse(JSON.stringify(h))); }
-  catch (e) { shareErr.value = (e as Error).message; }
-  finally { shareBusy.value = false; }
-}
-async function copyShare() { await navigator.clipboard.writeText(shareLink.value); copied.value = true; }
+const dialog = ref<'sync' | 'data' | 'room' | null>(null);
 const toast = ref('');
 const UNIT_LABEL: Record<Unit, string> = { mm: 'mm', cm: 'cm', m: 'm', in: 'in', ftin: 'ft · in' };
 
@@ -164,7 +148,6 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           <button @click="newHome">New home</button>
           <button :disabled="!st.home" @click="renameHome">Rename home</button>
           <button :disabled="!st.home" class="warn" @click="deleteHome">Delete home</button>
-          <button :disabled="!st.home || !!st.transient[st.homeId ?? '']" @click="openShare">Share link…</button>
           <button @click="dialog = 'data'">Export / import</button>
         </div>
       </details>
@@ -244,19 +227,6 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 
     <SyncDialog v-if="dialog === 'sync'" @close="dialog = null" />
     <DataDialog v-if="dialog === 'data'" @close="dialog = null" />
-    <div v-if="dialog === 'share'" class="ov" role="dialog" aria-modal="true" aria-label="Share link" @click.self="dialog = null">
-      <div class="card">
-        <div class="row"><b>Share link</b><button class="btn" @click="dialog = null">Close</button></div>
-        <p v-if="shareBusy">Encrypting and uploading…</p>
-        <template v-else-if="shareLink">
-          <p>Anyone with this link can see <b>{{ st.home?.name }}</b>. It opens as a shared plan they can look round, or save a copy of.</p>
-          <input class="in" :value="shareLink" readonly aria-label="Share link" @focus="($event.target as HTMLInputElement).select()" />
-          <div class="row"><button class="btn pri" @click="copyShare">{{ copied ? 'Copied' : 'Copy link' }}</button><button class="btn" @click="doShare">Update with my latest changes</button></div>
-          <p class="note">The plan is encrypted in your browser; the key is the part after # and never reaches the server. Updating keeps the same link: whoever has it sees the new version when they reload.</p>
-        </template>
-        <p v-if="shareErr" class="err">{{ shareErr }}</p>
-      </div>
-    </div>
     <NewRoom v-if="dialog === 'room'" @close="dialog = null" @create="createRoom" />
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
