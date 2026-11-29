@@ -16,12 +16,21 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24', cache: false }
+      - name: synckosh test server
+        run: |
+          go install github.com/debkosh/synckosh/js/test/server@v0.3.1
+          echo "SYNCKOSH_TEST_SERVER=$(go env GOPATH)/bin/server" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm defcheck --out out/defcheck
       # First run creates the Pages project; later runs find it and move on.
       - name: Ensure Pages project
         run: npx --yes wrangler@3 pages project create naksha --production-branch main || true
+      # Run from apps/web so wrangler picks up functions/ (the /relay sync proxy).
       - name: Deploy to Cloudflare Pages
-        run: npx --yes wrangler@3 pages deploy apps/web/dist --project-name naksha --branch main --commit-hash "$GITHUB_SHA"
+        working-directory: apps/web
+        run: npx --yes wrangler@3 pages deploy dist --project-name naksha --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true

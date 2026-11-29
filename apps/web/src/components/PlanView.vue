@@ -1,0 +1,285 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { straighten, type Pt, type Side, type WorldShape } from '@debkosh/naksha-core';
+import { useStore } from '../lib/store';
+import { planModel, polyPath } from '../lib/plan';
+
+const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null }>();
+const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null] }>();
+
+const st = useStore();
+const box = ref<HTMLDivElement>();
+const size = ref({ w: 600, h: 400 });
+const zoom = ref(1), pan = ref({ x: 0, y: 0 });
+
+const model = computed(() => {
+  const s = st.solved;
+  if (!s) return null;
+  return planModel(s.v, s.s, s.L, st.unit, st.findings.filter((f) => f.room === st.room?.id));
+});
+
+/* view box: fit the room, then zoom and pan (in mm) */
+const base = computed(() => {
+  const b = model.value?.bounds ?? { x0: 0, y0: 0, x1: 4000, y1: 3000 };
+  const w = b.x1 - b.x0 || 1, h = b.y1 - b.y0 || 1;
+  const pad = Math.max(w, h) * 0.14 + 300;
+  const scale = Math.min(size.value.w / (w + 2 * pad), size.value.h / (h + 2 * pad));
+  return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, scale };
+});
+/** mm per screen pixel: labels and strokes use it to keep a constant on-screen size. */
+const upx = computed(() => 1 / (base.value.scale * zoom.value));
+const vb = computed(() => {
+  const w = size.value.w * upx.value, h = size.value.h * upx.value;
+  return [base.value.cx + pan.value.x - w / 2, base.value.cy + pan.value.y - h / 2, w, h];
+});
+const fs = computed(() => 12 * upx.value);
+
+function fit() { zoom.value = 1; pan.value = { x: 0, y: 0 }; }
+watch(() => st.room?.id, fit);
+function zoomBy(f: number, at?: Pt) {
+  const z = Math.min(12, Math.max(0.5, zoom.value * f));
+  if (at) { // keep the point under the cursor still
+    const k = 1 - zoom.value / z;
+    pan.value = { x: pan.value.x + (at.x - (base.value.cx + pan.value.x)) * k, y: pan.value.y + (at.y - (base.value.cy + pan.value.y)) * k };
+  }
+  zoom.value = z;
+}
+
+let ro: ResizeObserver | undefined;
+onMounted(() => {
+  ro = new ResizeObserver(([e]) => { if (e) size.value = { w: e.contentRect.width || 600, h: e.contentRect.height || 400 }; });
+  if (box.value) ro.observe(box.value);
+});
+onBeforeUnmount(() => ro?.disconnect());
+
+/* pointer handling: tap, drag item, pan, pinch, draw */
+const svg = ref<SVGSVGElement>();
+function toRoom(e: { clientX: number; clientY: number }): Pt {
+  const r = svg.value!.getBoundingClientRect();
+  const [x, y, w, h] = vb.value as [number, number, number, number];
+  return { x: x + ((e.clientX - r.left) / r.width) * w, y: y + ((e.clientY - r.top) / r.height) * h };
+}
+
+const pointers = new Map<number, Pt>();
+let gesture: { kind: 'pan' | 'drag' | 'draw' | 'pinch'; start: Pt; moved: boolean; obj?: string; offset?: Pt; d0?: number; z0?: number } | null = null;
+const dragAt = ref<{ id: string; at: Pt } | null>(null);
+const stroke = ref<Pt[]>([]);
+
+function down(e: PointerEvent) {
+  svg.value!.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()] as [Pt, Pt];
+    gesture = { kind: 'pinch', start: toRoom(e), moved: true, d0: Math.hypot(a.x - b.x, a.y - b.y), z0: zoom.value };
+    return;
+  }
+  const p = toRoom(e);
+  if (props.mode === 'draw') { gesture = { kind: 'draw', start: p, moved: false }; stroke.value = [p]; return; }
+  const objId = (e.target as Element).closest('[data-obj]')?.getAttribute('data-obj');
+  if (objId && props.mode === 'select') {
+    const o = model.value?.objects.find((x) => x.o.id === objId);
+    gesture = { kind: 'drag', start: p, moved: false, obj: objId, offset: o ? { x: o.centre.x - p.x, y: o.centre.y - p.y } : { x: 0, y: 0 } };
+    return;
+  }
+  gesture = { kind: 'pan', start: { x: e.clientX, y: e.clientY }, moved: false };
+}
+
+function move(e: PointerEvent) {
+  if (!pointers.has(e.pointerId) || !gesture) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (gesture.kind === 'pinch' && pointers.size === 2) {
+    const [a, b] = [...pointers.values()] as [Pt, Pt];
+    zoom.value = Math.min(12, Math.max(0.5, gesture.z0! * Math.hypot(a.x - b.x, a.y - b.y) / gesture.d0!));
+    return;
+  }
+  if (gesture.kind === 'draw') { stroke.value.push(toRoom(e)); return; }
+  if (gesture.kind === 'pan') {
+    const dx = e.clientX - gesture.start.x, dy = e.clientY - gesture.start.y;
+    if (!gesture.moved && Math.hypot(dx, dy) < 6) return;
+    gesture.moved = true;
+    pan.value = { x: pan.value.x - dx * upx.value, y: pan.value.y - dy * upx.value };
+    gesture.start = { x: e.clientX, y: e.clientY };
+    return;
+  }
+  if (gesture.kind === 'drag') {
+    const p = toRoom(e);
+    if (!gesture.moved && Math.hypot(p.x - gesture.start.x, p.y - gesture.start.y) < 8 * upx.value) return;
+    gesture.moved = true;
+    dragAt.value = { id: gesture.obj!, at: snap({ x: p.x + gesture.offset!.x, y: p.y + gesture.offset!.y }) };
+  }
+}
+
+/** Snap a dragged centre to the room's centre lines, thirds and quarters, and to 10 mm. */
+function snap(p: Pt): Pt {
+  const b = model.value?.bounds;
+  if (!b) return p;
+  const tol = 10 * upx.value;
+  const lines = (a: number, c: number) => [1 / 2, 1 / 3, 2 / 3, 1 / 4, 3 / 4].map((f) => a + (c - a) * f);
+  const pick = (v: number, ls: number[]) => { const h = ls.find((l) => Math.abs(l - v) < tol); return h ?? Math.round(v / 10) * 10; };
+  return { x: pick(p.x, lines(b.x0, b.x1)), y: pick(p.y, lines(b.y0, b.y1)) };
+}
+
+function up(e: PointerEvent) {
+  pointers.delete(e.pointerId);
+  const g = gesture;
+  if (pointers.size) return;
+  gesture = null;
+  if (!g) return;
+  if (g.kind === 'draw') {
+    const s = straighten(stroke.value);
+    stroke.value = [];
+    emit('drawn', s);
+    return;
+  }
+  if (g.kind === 'drag') {
+    if (g.moved && dragAt.value) emit('move', g.obj!, dragAt.value.at);
+    else emit('obj', g.obj!);
+    dragAt.value = null;
+    return;
+  }
+  if (g.kind === 'pan' && !g.moved) {
+    const p = toRoom(e);
+    if (props.mode === 'place') { emit('place', p); return; }
+    const wallId = (e.target as Element).closest('[data-wall]')?.getAttribute('data-wall');
+    emit('wall', wallId ?? null);
+    if (!wallId) emit('obj', null);
+  }
+}
+
+function wheel(e: WheelEvent) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, toRoom(e)); }
+
+/* drawing helpers */
+const tone = (t: string) => `var(--t-${t})`;
+function shapeEl(s: WorldShape) {
+  if (s.kind === 'circle') return { tag: 'circle', attrs: { cx: s.c.x, cy: s.c.y, r: s.r } };
+  if (s.kind === 'poly') return { tag: 'path', attrs: { d: polyPath(s.pts) } };
+  return null;
+}
+function labelAt(a: Pt, b: Pt, n: Pt, off: number) {
+  const m = { x: (a.x + b.x) / 2 + n.x * off, y: (a.y + b.y) / 2 + n.y * off };
+  const anchor = Math.abs(n.x) > Math.abs(n.y) ? (n.x > 0 ? 'start' : 'end') : 'middle';
+  return { x: m.x, y: m.y + (Math.abs(n.y) > Math.abs(n.x) ? (n.y > 0 ? fs.value * 0.8 : 0) : fs.value * 0.35), anchor };
+}
+function doorArc(a: Pt, b: Pt, n: Pt, double: boolean) {
+  const leaf = (h: Pt, to: Pt) => {
+    const r = Math.hypot(to.x - h.x, to.y - h.y), lf = { x: h.x + n.x * r, y: h.y + n.y * r };
+    const cr = (lf.x - h.x) * (to.y - h.y) - (lf.y - h.y) * (to.x - h.x);
+    return `M${h.x} ${h.y}L${lf.x} ${lf.y}A${r} ${r} 0 0 ${cr > 0 ? 1 : 0} ${to.x} ${to.y}`;
+  };
+  if (!double) return leaf(a, b);
+  const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return leaf(a, m) + leaf(b, m);
+}
+const centroid = computed(() => {
+  const w = model.value?.walls ?? [];
+  return { x: w.reduce((s, x) => s + x.a.x, 0) / (w.length || 1), y: w.reduce((s, x) => s + x.a.y, 0) / (w.length || 1) };
+});
+function cornerLabel(p: Pt) {
+  const c = centroid.value, dx = p.x - c.x, dy = p.y - c.y, l = Math.hypot(dx, dy) || 1;
+  return { x: p.x + (dx / l) * 16 * upx.value, y: p.y + (dy / l) * 16 * upx.value + fs.value * 0.35 };
+}
+const outline = computed(() => polyPath((model.value?.walls ?? []).map((w) => w.a)));
+const objAt = (id: string, c: Pt) => (dragAt.value?.id === id ? { x: dragAt.value.at.x - c.x, y: dragAt.value.at.y - c.y } : { x: 0, y: 0 });
+const strokePath = computed(() => stroke.value.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(''));
+defineExpose({ fit, zoomBy });
+</script>
+
+<template>
+  <div ref="box" class="plan" :class="mode">
+    <svg ref="svg" :viewBox="vb.join(' ')" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel="wheel" font-family="Barlow Condensed, Arial Narrow, sans-serif">
+      <template v-if="model">
+        <path :d="outline" class="floor" />
+        <!-- zones under everything -->
+        <g v-for="d in model.objects" :key="'z' + d.o.id" :transform="`translate(${objAt(d.o.id, d.centre).x} ${objAt(d.o.id, d.centre).y})`">
+          <template v-for="z in d.zones" :key="z.name">
+            <component :is="shapeEl(z.shape)!.tag" v-if="shapeEl(z.shape)" v-bind="shapeEl(z.shape)!.attrs" class="zone" :class="[z.name, { bad: d.bad }]" :stroke-width="1.2 * upx" :stroke-dasharray="`${5 * upx} ${4 * upx}`" />
+            <template v-if="z.shape.kind === 'points'"><circle v-for="(p, k) in z.shape.pts" :key="k" :cx="p.x" :cy="p.y" :r="4 * upx" class="pt" :class="{ bad: d.bad }" /></template>
+          </template>
+        </g>
+        <!-- walls -->
+        <g v-for="w in model.walls" :key="w.id">
+          <line v-if="w.id === selWall" :x1="w.a.x" :y1="w.a.y" :x2="w.b.x" :y2="w.b.y" class="sel" :stroke-width="16 * upx" />
+          <template v-for="(p, k) in w.pieces" :key="k">
+            <line v-if="p.kind === 'whole' || p.kind === 'wall'" :x1="p.a.x" :y1="p.a.y" :x2="p.b.x" :y2="p.b.y" class="wall" :stroke-width="5 * upx" />
+            <template v-else-if="p.kind === 'window'">
+              <line v-for="o in [-2.5, 2.5]" :key="o" :x1="p.a.x + w.inward.x * o * upx" :y1="p.a.y + w.inward.y * o * upx" :x2="p.b.x + w.inward.x * o * upx" :y2="p.b.y + w.inward.y * o * upx" class="win" :stroke-width="1.5 * upx" />
+            </template>
+            <path v-else-if="p.kind === 'door' || p.kind === 'door2'" :d="doorArc(p.a, p.b, p.seg?.swing === 'out' ? { x: -w.inward.x, y: -w.inward.y } : w.inward, p.kind === 'door2')" class="door" :stroke-width="1.5 * upx" />
+            <polyline v-else-if="p.kind === 'nook'" :points="[p.a, { x: p.a.x - w.inward.x * (p.seg?.depthMm ?? 750), y: p.a.y - w.inward.y * (p.seg?.depthMm ?? 750) }, { x: p.b.x - w.inward.x * (p.seg?.depthMm ?? 750), y: p.b.y - w.inward.y * (p.seg?.depthMm ?? 750) }, p.b].map((q) => `${q.x},${q.y}`).join(' ')" class="nook" :stroke-width="3 * upx" />
+            <line v-else :x1="p.a.x" :y1="p.a.y" :x2="p.b.x" :y2="p.b.y" class="open" :stroke-width="1.4 * upx" :stroke-dasharray="`${4 * upx} ${3 * upx}`" />
+            <line v-if="k > 0" :x1="p.a.x - w.inward.x * 7 * upx" :y1="p.a.y - w.inward.y * 7 * upx" :x2="p.a.x + w.inward.x * 7 * upx" :y2="p.a.y + w.inward.y * 7 * upx" class="tick" :stroke-width="1.2 * upx" />
+            <text v-if="p.kind !== 'whole'" v-bind="{ x: labelAt(p.a, p.b, w.inward, 9 * upx).x, y: labelAt(p.a, p.b, w.inward, 9 * upx).y }" :text-anchor="labelAt(p.a, p.b, w.inward, 9 * upx).anchor" :font-size="fs * 0.85" class="lbl" :fill="tone(p.tone)" :stroke-width="3 * upx">{{ p.kind === 'wall' ? '' : p.kind === 'door2' ? 'dbl door ' : p.kind + ' ' }}{{ p.label }}</text>
+          </template>
+          <text v-bind="{ x: labelAt(w.a, w.b, { x: -w.inward.x, y: -w.inward.y }, 10 * upx).x, y: labelAt(w.a, w.b, { x: -w.inward.x, y: -w.inward.y }, 10 * upx).y }" :text-anchor="labelAt(w.a, w.b, { x: -w.inward.x, y: -w.inward.y }, 10 * upx).anchor" :font-size="fs * 1.15" font-weight="600" class="lbl" :fill="tone(w.tone)" :stroke-width="3 * upx">{{ w.label }}</text>
+          <text v-bind="cornerLabel(w.a)" text-anchor="middle" :font-size="fs * 0.9" class="corner">{{ w.corner }}</text>
+          <line :data-wall="w.id" :x1="w.a.x" :y1="w.a.y" :x2="w.b.x" :y2="w.b.y" class="hit" :stroke-width="28 * upx" />
+        </g>
+        <line v-if="model.gap" :x1="model.gap.a.x" :y1="model.gap.a.y" :x2="model.gap.b.x" :y2="model.gap.b.y" class="gap" :stroke-width="2 * upx" :stroke-dasharray="`${5 * upx} ${4 * upx}`" />
+        <!-- items -->
+        <g v-for="d in model.objects" :key="d.o.id" :data-obj="d.o.id" :transform="`translate(${objAt(d.o.id, d.centre).x} ${objAt(d.o.id, d.centre).y})`" class="obj" :class="{ on: d.o.id === selObj, bad: d.bad, furn: d.o.snapshot.tags.includes('furniture') }">
+          <template v-if="d.o.id === selObj && (!dragAt || dragAt.id !== d.o.id)">
+            <g v-for="(m, k) in d.dims" :key="k">
+              <line :x1="m.from.x" :y1="m.from.y" :x2="m.to.x" :y2="m.to.y" class="dim" :stroke-width="1 * upx" :stroke-dasharray="`${3 * upx} ${3 * upx}`" />
+              <text :x="(m.from.x + m.to.x) / 2 + 5 * upx" :y="(m.from.y + m.to.y) / 2 - 4 * upx" :font-size="fs * 0.8" class="lbl" :class="{ est: !m.measured }" :stroke-width="3 * upx">{{ m.text }}</text>
+            </g>
+          </template>
+          <component :is="shapeEl(d.foot)!.tag" v-if="shapeEl(d.foot)" v-bind="shapeEl(d.foot)!.attrs" class="foot" :stroke-width="(d.o.id === selObj ? 2.6 : 1.3) * upx" />
+          <g v-if="d.o.snapshot.symbol === 'fan'">
+            <line v-for="a in [0, 2.094, 4.189]" :key="a" :x1="d.centre.x" :y1="d.centre.y" :x2="d.centre.x + Math.cos(a - 1.571) * 11 * upx" :y2="d.centre.y + Math.sin(a - 1.571) * 11 * upx" class="sym" :stroke-width="2.4 * upx" />
+          </g>
+          <text :x="d.centre.x" :y="d.centre.y + (d.o.snapshot.tags.includes('furniture') ? fs * 0.3 : 22 * upx)" text-anchor="middle" :font-size="fs * 0.8" class="name" :stroke-width="3 * upx">{{ d.o.name }}</text>
+          <circle :cx="d.centre.x" :cy="d.centre.y" :r="22 * upx" fill="transparent" />
+        </g>
+      </template>
+      <path v-if="stroke.length" :d="strokePath" class="stroke" :stroke-width="3 * upx" />
+    </svg>
+    <div class="zm">
+      <button aria-label="Zoom in" @click="zoomBy(1.4)">+</button>
+      <button aria-label="Zoom out" @click="zoomBy(1 / 1.4)">−</button>
+      <button aria-label="Fit" @click="fit">Fit</button>
+    </div>
+    <div v-if="mode !== 'select'" class="hint">
+      <template v-if="mode === 'place'"><b>Tap where it goes.</b> Then type its distance from two walls.</template>
+      <template v-else><b>Draw the outline in one stroke</b>, then lift. Rough is fine; walls snap to 90°.</template>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.plan { position: relative; height: 100%; min-height: 320px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 22px 22px; }
+.plan.draw, .plan.place { outline: 2px solid var(--blue); outline-offset: -2px; }
+svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; }
+.floor { fill: var(--fill); }
+.wall { stroke: var(--ink); stroke-linecap: square; }
+.win { stroke: var(--blue); }
+.door { fill: none; stroke: var(--door); }
+.nook { fill: var(--fill); stroke: var(--ink); }
+.open { stroke: var(--mut); }
+.tick { stroke: var(--ink); }
+.sel { stroke: var(--blue); opacity: .22; stroke-linecap: round; }
+.hit { stroke: transparent; cursor: pointer; }
+.gap { stroke: var(--red); }
+.lbl { stroke: var(--paper); paint-order: stroke; }
+.lbl.est { fill: var(--mut); }
+.corner { fill: var(--mut); }
+.zone { fill: none; stroke: var(--blue); opacity: .55; }
+.zone.keepout { opacity: .3; }
+.zone.bad, .pt.bad { stroke: var(--red); fill: var(--red); opacity: .8; }
+.zone.body { display: none; }
+.pt { fill: var(--ink); }
+.obj { cursor: grab; }
+.foot { fill: var(--paper); stroke: var(--blue); }
+.obj.furn .foot { fill: var(--furn); stroke: var(--furnl); }
+.obj.on .foot { stroke: var(--blue); }
+.obj.bad .foot { stroke: var(--red); }
+.sym { stroke: var(--blue); stroke-linecap: round; }
+.dim { stroke: var(--furnl); }
+.name { fill: var(--blue); stroke: var(--paper); paint-order: stroke; font-weight: 600; }
+.obj.furn .name { fill: var(--furnl); }
+.stroke { fill: none; stroke: var(--blue); stroke-linecap: round; stroke-linejoin: round; }
+.zm { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.zm button { min-width: 38px; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: 600 15px Inter, sans-serif; cursor: pointer; }
+.hint { position: absolute; inset: auto 0 0 0; padding: 10px 14px; font-size: 13px; color: var(--mut); text-align: center; pointer-events: none; background: color-mix(in srgb, var(--paper) 85%, transparent); }
+.hint b { color: var(--ink); }
+</style>

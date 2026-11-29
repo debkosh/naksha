@@ -1,0 +1,19 @@
+/* Drafting table: paper white, graphite ink, drafting blue = calculated, red = doesn't add up. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f6f3, #101317); --paper: light-dark(#ffffff, #171b21); --ink: light-dark(#1c2026, #e7e9ec); --mut: light-dark(#6b7380, #98a1ac);
+  --line: light-dark(#dde1e6, #2a3038); --grid: light-dark(#edf0f4, #1c2128); --blue: light-dark(#1b5fd0, #86b4ff); --red: light-dark(#c8371f, #ff7d66);
+  --door: light-dark(#b0600a, #ffb85c); --furn: light-dark(#efe8dc, #2a2620); --furnl: light-dark(#a08a6a, #8f7a5c); --fill: light-dark(#f2f6fd, #172030); --soft: light-dark(#e8effc, #1b2638);
+  --t-entered: var(--ink); --t-calculated: var(--blue); --t-unknown: var(--mut); --t-estimated: var(--mut); --t-bad: var(--red);
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; overflow-x: clip; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.btn { min-height: 38px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 9px; padding: 0 12px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; }
+.btn.pri { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.warn { color: var(--red); }
+.btn[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.btn:disabled { opacity: .45; cursor: default; }
+select.btn { padding: 0 8px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+select { min-height: 36px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }

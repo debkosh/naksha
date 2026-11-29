@@ -45,3 +45,19 @@ Solved lengths, coordinates and check results are computed, never stored as trut
 Room Sketch v1 imports through `importRoomSketch`: cm → mm, wall indexes → ids, corner
 index + world sign anchors → wall id + inward distance. The sample home in
 `packages/defs/samples` must import with nothing lost (tested).
+
+## Sync records
+
+`toRecords` / `fromRecords` (core) map homes to synckosh items, one per record:
+
+| collection | datatype | guid | public | private |
+| --- | --- | --- | --- | --- |
+| homes | `home` | home id | `{home}` | format, name, settings |
+| levels, rooms, walls | `level`, `room`, `wall` | record id | `{home, parent?, order}` | the rest |
+| segments | segment kind | segment id | `{home, parent, order}` | the rest |
+| measurements | target kind | reading id | `{home}` | target, value, source, time, note |
+| objects | definition id | object id | `{home, parent, order}` | the rest, snapshot included |
+
+A device syncs by comparing each record with its replica's copy (what it last synced): it puts
+what changed locally, deletes what was removed locally, then pushes and pulls. Newest wins per
+record. Records whose home is gone are reported as loose and not shown.

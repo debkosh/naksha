@@ -1,48 +1,207 @@
 <script setup lang="ts">
-// Phase 0 stub: proves the core runs in the browser on the sample home. The real app comes in Phase 1.
-import { check, formatLength, importRoomSketch, Registry, roomView, solve, wallLabel, type ItemDef, type Rule, type RSFile } from '@debkosh/naksha-core';
-import { defs, rules } from '@debkosh/naksha-defs';
-import sample from '@debkosh/naksha-defs/samples/home.roomsketch.json';
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { addLevel, addObject, addRoom, moveObject, redrawRoom, removeLevel, removeRoom, UNITS, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
+import { useStore } from './lib/store';
+import { registry } from './lib/defs';
+import PlanView from './components/PlanView.vue';
+import FloorView from './components/FloorView.vue';
+const View3D = defineAsyncComponent(() => import('./components/View3D.vue'));
+import WallsPanel from './components/WallsPanel.vue';
+import ItemsPanel from './components/ItemsPanel.vue';
+import SyncDialog from './components/SyncDialog.vue';
+import DataDialog from './components/DataDialog.vue';
+import NewRoom from './components/NewRoom.vue';
 
-const project = importRoomSketch(sample as RSFile, new Registry(defs as ItemDef[]));
-const findings = check(project, rules as Rule[]);
-const rooms = project.rooms.map((r) => {
-  const v = roomView(project, r.id), s = solve(v);
-  return {
-    name: r.name,
-    issues: s.issues.length,
-    walls: v.walls.map((w, i) => ({ label: wallLabel(i, v.walls.length), ...s.values.get(w.id)! })),
-  };
-});
-const cm = (mm: number | null) => (mm == null ? '?' : formatLength(mm, 'cm'));
+const st = useStore();
+onMounted(() => st.init());
+
+const mode = ref<'select' | 'place' | 'draw'>('select');
+const selWall = ref<string | null>(null), selObj = ref<string | null>(null);
+const placing = ref<{ def: string; preset?: string } | null>(null);
+const drawing = ref<{ name: string } | null>(null);
+const tab = ref<'walls' | 'items'>('walls');
+const dialog = ref<'sync' | 'data' | 'room' | null>(null);
+const toast = ref('');
+const UNIT_LABEL: Record<Unit, string> = { mm: 'mm', cm: 'cm', m: 'm', in: 'in', ftin: 'ft · in' };
+
+function closeMenus(e: Event) { (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open'); }
+function say(t: string) { toast.value = t; setTimeout(() => { if (toast.value === t) toast.value = ''; }, 3500); }
+const ask = (q: string, d = '') => (window.prompt(q, d) ?? '').trim();
+
+function newHome() { const n = ask('Name of the home', 'My home'); if (n) st.createHome(n); }
+function renameHome() { const h = st.home; const n = h && ask('Rename home', h.name); if (n) st.edit((p) => { p.name = n; }); }
+async function deleteHome() { const h = st.home; if (h && confirm(`Delete "${h.name}" and everything in it? This can't be undone.`)) await st.removeHome(h.id); }
+function newFloor() { const n = ask('Name of the floor', `Floor ${st.levels.length + 1}`); if (!n) return; let id = ''; st.edit((p) => { id = addLevel(p, n).id; }); st.select(st.homeId, id, null); }
+function renameFloor() { const l = st.level; const n = l && ask('Rename floor', l.name); if (l && n) st.edit((p) => { const x = p.levels.find((y) => y.id === l.id); if (x) x.name = n; }); }
+function deleteFloor() {
+  const l = st.level;
+  if (!l || st.levels.length < 2) return say('A home needs at least one floor.');
+  if (confirm(`Delete floor "${l.name}" and its ${st.rooms.length} rooms?`)) { st.edit((p) => removeLevel(p, l.id)); st.select(st.homeId); }
+}
+function renameRoom() { const r = st.room; const n = r && ask('Rename room', r.name); if (r && n) st.edit((p) => { const x = p.rooms.find((y) => y.id === r.id); if (x) x.name = n; }); }
+function deleteRoom() { const r = st.room; if (r && confirm(`Delete room "${r.name}"?`)) { st.edit((p) => removeRoom(p, r.id)); st.select(st.homeId, st.levelId, null); } }
+function setUnit(e: Event) { const u = (e.target as HTMLSelectElement).value as Unit; st.edit((p) => { p.settings.unit = u; }); }
+
+function createRoom(name: string, sides: Side[] | 'draw', measured: boolean) {
+  dialog.value = null;
+  if (sides === 'draw') { drawing.value = { name }; mode.value = 'draw'; st.view = 'plan'; return; }
+  let id = '';
+  st.edit((p) => { id = addRoom(p, st.level!.id, name, sides, { measured }).id; });
+  st.select(st.homeId, st.levelId, id);
+  st.view = 'plan';
+}
+function redraw() { drawing.value = null; mode.value = 'draw'; st.view = 'plan'; }
+function drawn(sides: Side[] | null) {
+  if (!sides) { say("That didn't read as a closed outline with square corners. Try again, a bit slower."); return; }
+  mode.value = 'select';
+  if (drawing.value) {
+    const name = drawing.value.name;
+    let id = '';
+    st.edit((p) => { id = addRoom(p, st.level!.id, name, sides).id; });
+    st.select(st.homeId, st.levelId, id);
+    drawing.value = null;
+    say(`${sides.length} walls. Now type the lengths you measured.`);
+  } else if (st.room) {
+    const r = st.room;
+    st.edit((p) => redrawRoom(p, r.id, sides));
+    say(`Outline redrawn: ${sides.length} walls. Re-enter their lengths.`);
+  }
+}
+function startPlace(def: string, preset?: string) { if (!st.room) return say('Add a room first.'); placing.value = { def, ...(preset ? { preset } : {}) }; mode.value = 'place'; st.view = 'plan'; }
+function place(at: Pt) {
+  const pl = placing.value, r = st.room;
+  if (!pl || !r) return;
+  let id = '';
+  try { st.edit((p) => { id = addObject(p, r.id, registry, pl.def, at, pl.preset ? { preset: pl.preset } : {}).id; }); } catch (e) { say((e as Error).message); }
+  placing.value = null; mode.value = 'select'; selObj.value = id; tab.value = 'items';
+}
+function moveItem(id: string, at: Pt) { st.edit((p) => moveObject(p, id, at)); selObj.value = id; }
+function cancelMode() { mode.value = 'select'; placing.value = null; drawing.value = null; }
+function openRoom(id: string) { st.select(st.homeId, st.levelId, id); st.view = 'plan'; }
+function onKey(e: KeyboardEvent) {
+  if ((e.target as HTMLElement).closest('input, textarea, select')) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) st.redo(); else st.undo(); }
+  if (e.key === 'Escape') cancelMode();
+}
+addEventListener('keydown', onKey);
+
+const syncDot = computed(() => (!st.syncCfg ? 'off' : st.syncState.error ? 'err' : st.syncState.busy ? 'busy' : 'ok'));
+const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Syncing…', ok: 'Synced' })[syncDot.value]);
 </script>
 
 <template>
-  <main>
-    <h1>Naksha</h1>
-    <p class="sub">Measure-first room planner. Work in progress: this page runs the solver on the sample home.</p>
-    <section v-for="r in rooms" :key="r.name">
-      <h2>{{ r.name }} <small>{{ r.issues ? `${r.issues} issue(s)` : 'closes' }}</small></h2>
-      <table>
-        <tr v-for="w in r.walls" :key="w.label">
-          <td>{{ w.label }}</td><td class="n" :class="w.source">{{ cm(w.mm) }}</td><td class="s">{{ w.source }}</td>
-        </tr>
-      </table>
-    </section>
-    <section>
-      <h2>Clearance checks</h2>
-      <ul><li v-for="f in findings" :key="f.subject + f.other" :class="{ bad: !f.ok }">{{ f.ok ? '✓' : '✗' }} {{ f.message }}</li></ul>
-    </section>
-    <footer><a href="https://github.com/debkosh/naksha">Source</a> · Apache-2.0</footer>
-  </main>
+  <div v-if="!st.ready" class="loading">Loading…</div>
+  <div v-else class="wrap">
+    <header class="top">
+      <select class="home" :value="st.homeId ?? ''" aria-label="Home" @change="st.select(($event.target as HTMLSelectElement).value)">
+        <option v-for="h in st.homes" :key="h.id" :value="h.id">{{ h.name }}</option>
+      </select>
+      <details class="menu">
+        <summary class="btn" aria-label="Home menu">⋯</summary>
+        <div class="pop" @click="closeMenus">
+          <button @click="newHome">New home</button>
+          <button :disabled="!st.home" @click="renameHome">Rename home</button>
+          <button :disabled="!st.home" class="warn" @click="deleteHome">Delete home</button>
+          <button @click="dialog = 'data'">Export / import</button>
+        </div>
+      </details>
+      <span class="sp"></span>
+      <button class="btn" :disabled="!st.canUndo" aria-label="Undo" title="Undo (Ctrl+Z)" @click="st.undo()">↶</button>
+      <button class="btn" :disabled="!st.canRedo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" @click="st.redo()">↷</button>
+      <select class="unit" :value="st.unit" aria-label="Units" @change="setUnit"><option v-for="u in UNITS" :key="u" :value="u">{{ UNIT_LABEL[u] }}</option></select>
+      <button class="btn sync" :title="st.syncState.error ?? ''" @click="dialog = 'sync'"><i :class="syncDot"></i>{{ syncLabel }}</button>
+    </header>
+
+    <template v-if="st.home">
+      <nav class="floors">
+        <button v-for="l in st.levels" :key="l.id" class="chip" :aria-pressed="l.id === st.level?.id" @click="st.select(st.homeId, l.id)" @dblclick="renameFloor">{{ l.name }}</button>
+        <button class="chip add" @click="newFloor">+ Floor</button>
+        <details v-if="st.level" class="menu"><summary class="chip" aria-label="Floor menu">⋯</summary><div class="pop" @click="closeMenus"><button @click="renameFloor">Rename floor</button><button class="warn" @click="deleteFloor">Delete floor</button></div></details>
+      </nav>
+      <nav class="rooms">
+        <button v-for="r in st.rooms" :key="r.id" class="chip room" :aria-pressed="r.id === st.room?.id" @click="st.select(st.homeId, st.levelId, r.id); selWall = selObj = null">{{ r.name }}</button>
+        <button class="chip add" @click="dialog = 'room'">+ Room</button>
+      </nav>
+
+      <div class="main">
+        <section class="left">
+          <div class="views" role="group" aria-label="View">
+            <button :aria-pressed="st.view === 'plan'" @click="st.view = 'plan'">Plan</button>
+            <button :aria-pressed="st.view === 'floor'" @click="st.view = 'floor'">Floor</button>
+            <button :aria-pressed="st.view === '3d'" @click="st.view = '3d'">3D</button>
+          </div>
+          <div class="fig">
+            <template v-if="st.view === 'plan'">
+              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" @wall="(id) => { selWall = id; if (id) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" />
+              <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
+            </template>
+            <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
+            <View3D v-else />
+            <div v-if="mode !== 'select'" class="modebar"><b>{{ mode === 'place' ? 'Placing an item' : drawing ? `Drawing ${drawing.name}` : 'Redrawing the outline' }}</b><button class="btn" @click="cancelMode">Cancel</button></div>
+          </div>
+          <div v-if="st.room && st.view === 'plan'" class="acts">
+            <button class="btn" @click="renameRoom">Rename room</button>
+            <button class="btn" @click="redraw">Redraw outline</button>
+            <button class="btn warn" @click="deleteRoom">Delete room</button>
+          </div>
+        </section>
+        <aside v-if="st.room" class="right">
+          <div class="tabs" role="tablist">
+            <button role="tab" :aria-selected="tab === 'walls'" @click="tab = 'walls'">Walls &amp; openings</button>
+            <button role="tab" :aria-selected="tab === 'items'" @click="tab = 'items'">Items <small v-if="st.findings.some((f) => !f.ok && f.room === st.room?.id)" class="badge">!</small></button>
+          </div>
+          <WallsPanel v-if="tab === 'walls'" :sel-wall="selWall" @wall="(id) => (selWall = id)" />
+          <ItemsPanel v-else :sel-obj="selObj" @obj="(id) => (selObj = id)" @place="startPlace" />
+          <p class="note store">Saved on this device{{ st.syncCfg ? ' and synced' : '' }}.</p>
+        </aside>
+      </div>
+    </template>
+    <div v-else class="empty"><p>No homes yet.</p><button class="btn pri" @click="newHome">+ New home</button> <button class="btn" @click="st.importSample()">Open the sample</button></div>
+
+    <SyncDialog v-if="dialog === 'sync'" @close="dialog = null" />
+    <DataDialog v-if="dialog === 'data'" @close="dialog = null" />
+    <NewRoom v-if="dialog === 'room'" @close="dialog = null" @create="createRoom" />
+    <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+  </div>
 </template>
 
-<style>
-:root { color-scheme: light dark; --ink: light-dark(#1c2026, #e7e9ec); --mut: light-dark(#6b7380, #98a1ac); --blue: light-dark(#1b5fd0, #86b4ff); --red: light-dark(#c8371f, #ff7d66); --bg: light-dark(#f6f6f3, #101317); }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
-main { max-width: 720px; margin: 0 auto; padding: 16px; }
-.sub, small, .s, footer { color: var(--mut); }
-table { border-collapse: collapse; } td { padding: 2px 12px 2px 0; }
-.n { text-align: right; font-variant-numeric: tabular-nums; } .calculated { color: var(--blue); } .unknown { color: var(--mut); }
-li.bad { color: var(--red); } ul { padding-left: 18px; }
+<style scoped>
+.loading { padding: 40px; text-align: center; color: var(--mut); }
+.wrap { max-width: 1500px; margin: 0 auto; padding: 10px max(3vw, 12px) 40px; }
+.top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.home { font: 600 clamp(20px, 4vw, 26px)/1.1 "Barlow Condensed", Inter, sans-serif; border: 0; background: none; color: var(--ink); min-height: 40px; max-width: 60vw; padding: 0; }
+.sp { flex: 1; }
+.unit { min-height: 38px; }
+.sync i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--mut); }
+.sync i.ok { background: #3f9a3a; } .sync i.busy { background: var(--blue); } .sync i.err { background: var(--red); }
+.menu { position: relative; } .menu summary { list-style: none; cursor: pointer; } .menu summary::-webkit-details-marker { display: none; }
+.pop { position: absolute; z-index: 10; top: 110%; left: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: grid; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.pop button { text-align: left; border: 0; background: none; color: var(--ink); padding: 8px 10px; border-radius: 8px; cursor: pointer; font: inherit; }
+.pop button:hover { background: var(--soft); } .pop .warn { color: var(--red); }
+.floors, .rooms { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; align-items: center; }
+.chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 5px 12px; min-height: 34px; cursor: pointer; font: inherit; font-size: 14px; }
+.chip[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chip.room[aria-pressed=true] { background: var(--blue); border-color: var(--blue); }
+.chip.add { color: var(--blue); border-style: dashed; }
+.floors .chip { font-weight: 600; }
+.main { margin-top: 10px; }
+.views { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+.views button { min-height: 36px; padding: 0 16px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; font-weight: 600; }
+.views button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.fig { position: relative; height: min(64vh, 560px); min-height: 320px; }
+.modebar { position: absolute; left: 8px; bottom: 44px; display: flex; gap: 8px; align-items: center; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 8px 0; }
+.tabs button { border: 0; background: none; color: var(--mut); padding: 8px 10px; cursor: pointer; font: 600 14px Inter, sans-serif; border-bottom: 2px solid transparent; }
+.tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--blue); }
+.badge { color: var(--red); }
+.empty { padding: 40px 16px; text-align: center; color: var(--mut); border: 1px dashed var(--line); border-radius: 14px; height: 100%; }
+.note { font-size: 12px; color: var(--mut); }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: 90vw; }
+@media (min-width: 1000px) {
+  .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 24px; align-items: start; }
+  .left { position: sticky; top: 10px; }
+  .fig { height: calc(100vh - 230px); }
+  .right { max-height: calc(100vh - 140px); overflow: auto; padding-right: 4px; }
+}
 </style>

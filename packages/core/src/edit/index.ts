@@ -51,6 +51,17 @@ export function addRoom(p: Project, level: Id, name: string, sides: Side[], opts
   return room;
 }
 
+/** Lay a floor's rooms out left to right, a wall thickness apart (for imports that have no layout). */
+export function arrangeLevel(p: Project, level: Id) {
+  let x = 0;
+  for (const r of sorted(p.rooms.filter((q) => q.parent === level))) {
+    const v = roomView(p, r.id), L = layout(v, solve(v));
+    const xs = L.walls.map((w) => w.start.x), ys = L.walls.map((w) => w.start.y);
+    r.place = { x: x - Math.min(...xs), y: -Math.min(...ys), rot: 0 };
+    x += Math.max(...xs) - Math.min(...xs) + p.settings.wallThicknessMm;
+  }
+}
+
 /** Put a new room to the right of the level's others in the Floor view. */
 function nextPlace(p: Project, level: Id): Room['place'] {
   let x = 0;
@@ -174,7 +185,8 @@ export function addObject(p: Project, room: Id, defs: Registry, ref: string, at:
   const d = defs.get(ref);
   if (d.abstract) throw new Error(`${d.id} is a base, not an item`);
   const params = { ...defaults(d), ...(opts.preset ? d.presets[opts.preset]?.params : {}), ...opts.params };
-  const name = opts.name ?? (opts.preset && d.presets[opts.preset]?.label) ?? d.name;
+  const pl = opts.preset ? d.presets[opts.preset]?.label : undefined;
+  const name = opts.name ?? (pl ? `${d.name} ${pl}` : d.name);
   const siblings = p.objects.filter((o) => o.parent === room);
   const o: PlacedObject = {
     id: ids(), parent: room, order: keyBetween(lastOrder(siblings), undefined), name,

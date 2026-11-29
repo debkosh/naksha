@@ -2,6 +2,7 @@ import { keysFor, uuidv7, type Id, type IdFactory } from '../util/ids.js';
 import { toMm } from '../units/index.js';
 import { FORMAT, type Anchor, type Measurement, type ParamValue, type PlacedObject, type Project, type Room, type Segment, type SegmentKind, type Wall } from '../schema/types.js';
 import { snapshot, type Registry } from '../defs/index.js';
+import { arrangeLevel } from '../edit/index.js';
 
 /*
  * Room Sketch v1 (the single-file prototype) → naksha/1.
@@ -143,6 +144,7 @@ export function importRoomSketch(file: RSFile, defs: Registry, opt: ImportOption
       p.objects.push({ id: oid, parent: room.id, order: objKeys[j]!, name, def: `${rd.id}@${rd.version}`, params: full, rot, anchors: [ax, ay], snapshot: snapshot(rd, full, ctx, name) });
     });
   });
+  arrangeLevel(p, levelId);
   return p;
 }
 
