@@ -1,7 +1,7 @@
 import { keyBetween, uuidv7, type Id, type IdFactory } from '../util/ids.js';
 import type { Mm } from '../units/index.js';
 import { FORMAT, type Anchor, type Level, type MeasureTarget, type ParamValue, type PlacedObject, type Project, type Room, type Segment, type SegmentKind, type Wall } from '../schema/types.js';
-import { roomView, targetKey } from '../model/index.js';
+import { roomView, targetIds, targetKey } from '../model/index.js';
 import { layout, minAlong, pose, type Pt } from '../model/geometry.js';
 import { solve } from '../solver/index.js';
 import { sidesToWalls, type Side } from '../sketch/index.js';
@@ -89,7 +89,7 @@ function removeWall(p: Project, wall: Id) {
   const gone = new Set([wall, ...segs]);
   p.segments = p.segments.filter((s) => s.parent !== wall);
   p.walls = p.walls.filter((w) => w.id !== wall);
-  p.measurements = p.measurements.filter((m) => !('id' in m.target && gone.has(m.target.id)));
+  p.measurements = p.measurements.filter((m) => !targetIds(m.target).some((x) => gone.has(x)));
 }
 
 export function removeRoom(p: Project, room: Id) {
@@ -97,7 +97,7 @@ export function removeRoom(p: Project, room: Id) {
   const objs = new Set(p.objects.filter((o) => o.parent === room).map((o) => o.id));
   p.objects = p.objects.filter((o) => o.parent !== room);
   p.rooms = p.rooms.filter((r) => r.id !== room);
-  p.measurements = p.measurements.filter((m) => !('id' in m.target && (objs.has(m.target.id) || m.target.id === room)));
+  p.measurements = p.measurements.filter((m) => !targetIds(m.target).some((x) => objs.has(x) || x === room));
 }
 
 export function removeLevel(p: Project, level: Id) {
@@ -127,7 +127,7 @@ export function setReading(p: Project, target: MeasureTarget, valueMm: Mm | null
   return m;
 }
 
-export function addSegment(p: Project, wall: Id, kind: SegmentKind, opts: Partial<Pick<Segment, 'swing' | 'hinge' | 'topMm' | 'sillMm' | 'depthMm'>> & { lengthMm?: Mm } = {}): Segment {
+export function addSegment(p: Project, wall: Id, kind: SegmentKind, opts: Partial<Pick<Segment, 'swing' | 'hinge' | 'topMm' | 'sillMm'>> & { lengthMm?: Mm } = {}): Segment {
   const existing = sorted(p.segments.filter((s) => s.parent === wall));
   // A wall's first opening also needs the plain wall around it to add up.
   if (!existing.length && kind !== 'wall') existing.push(addSegment(p, wall, 'wall'));
@@ -143,7 +143,6 @@ function defaultsFor(kind: SegmentKind): Partial<Segment> {
     case 'door2': return { swing: 'in', topMm: 2130 };
     case 'sliding': case 'opening': return { topMm: 2130 };
     case 'window': return { sillMm: 900, topMm: 2100 };
-    case 'nook': return { depthMm: 750, topMm: 2130 };
     default: return {};
   }
 }
@@ -250,4 +249,30 @@ export function refreshSnapshot(p: Project, o: PlacedObject, defs: Registry) {
 export function removeObject(p: Project, obj: Id) {
   p.objects = p.objects.filter((o) => o.id !== obj);
   p.measurements = p.measurements.filter((m) => !(m.target.kind === 'offset' && m.target.id === obj));
+}
+
+/**
+ * The walls an end-to-end reading through `wall` would span: neighbours along the outline
+ * that run the same way, across any detours that come back to the same line (a nook, a
+ * pillar box). Null when there is nothing to span beyond the wall itself.
+ */
+export function runThrough(p: Project, room: Id, wall: Id): Id[] | null {
+  const v = roomView(p, room), L = layout(v, solve(v, p.settings.toleranceMm));
+  const ws = L.walls, n = ws.length, i0 = ws.findIndex((w) => w.id === wall);
+  if (i0 < 0) return null;
+  const d = ws[i0]!.dir, nrm = ws[i0]!.inward;
+  const same = (w: (typeof ws)[number]) => w.dir.x === d.x && w.dir.y === d.y;
+  const walk = (step: 1 | -1) => {
+    // collect same-direction walls; accept them only once the outline is back on the line
+    let off = 0, cand: Id[] = [], ok: Id[] = [];
+    for (let k = 1; k < n; k++) {
+      const w = ws[(i0 + step * k + n) % n]!;
+      if (w.dir.x === -d.x && w.dir.y === -d.y) break; // turned back: a corner, not a detour
+      if (same(w)) { cand = [...cand, w.id]; if (Math.abs(off) < 1) ok = cand; continue; }
+      off += (w.dir.x * nrm.x + w.dir.y * nrm.y) * w.len;
+    }
+    return ok;
+  };
+  const all = [...walk(-1).reverse(), wall, ...walk(1)];
+  return all.length < 2 ? null : all;
 }

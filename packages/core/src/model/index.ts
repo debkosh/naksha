@@ -15,7 +15,11 @@ export interface RoomView {
 }
 
 export const targetKey = (t: MeasureTarget): string =>
-  t.kind === 'offset' ? `offset:${t.id}:${t.anchor}` : t.kind === 'diagonal' ? `diagonal:${t.from}:${t.to}` : `${t.kind}:${t.id}`;
+  t.kind === 'offset' ? `offset:${t.id}:${t.anchor}` : t.kind === 'diagonal' ? `diagonal:${t.from}:${t.to}` : t.kind === 'run' ? `run:${t.walls.join(',')}` : `${t.kind}:${t.id}`;
+
+/** Ids a measurement depends on: if any is deleted, the reading goes too. */
+export const targetIds = (t: MeasureTarget): Id[] =>
+  t.kind === 'run' ? t.walls : t.kind === 'diagonal' ? [t.from, t.to] : [t.id];
 
 /** Newest reading wins. Ties on time go to the later record. */
 export function latestReadings(ms: Measurement[]): Map<string, Measurement> {

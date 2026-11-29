@@ -3,6 +3,7 @@ import { toMm } from '../units/index.js';
 import { FORMAT, type Anchor, type Measurement, type ParamValue, type PlacedObject, type Project, type Room, type Segment, type SegmentKind, type Wall } from '../schema/types.js';
 import { snapshot, type Registry } from '../defs/index.js';
 import { arrangeLevel } from '../edit/index.js';
+import { unfoldNooks } from '../migrate/nooks.js';
 
 /*
  * Room Sketch v1 (the single-file prototype) → naksha/1.
@@ -25,7 +26,8 @@ const num = (s: unknown): number | null => {
 };
 const cm = (s: unknown) => { const x = num(s); return x === null ? null : toMm(x * 10); };
 
-const PART: Record<string, { kind: SegmentKind; swing?: 'in' | 'out' }> = {
+/** Room Sketch piece types. `nook` is unfolded into outline walls after import. */
+const PART: Record<string, { kind: SegmentKind | 'nook'; swing?: 'in' | 'out' }> = {
   wall: { kind: 'wall' }, door: { kind: 'door', swing: 'in' }, doorout: { kind: 'door', swing: 'out' },
   door2: { kind: 'door2', swing: 'in' }, door2out: { kind: 'door2', swing: 'out' },
   window: { kind: 'window' }, open: { kind: 'opening' }, nook: { kind: 'nook' },
@@ -88,14 +90,14 @@ export function importRoomSketch(file: RSFile, defs: Registry, opt: ImportOption
       ws.parts.forEach((ps, k) => {
         const m = PART[ps.t] ?? { kind: 'wall' as const };
         const top = cm(ps.h), sill = cm(ps.sill), depth = cm(ps.depth);
-        const s: Segment = {
+        const s = {
           id: id(), parent: w.id, order: keys[k]!, kind: m.kind,
           ...(m.swing ? { swing: m.swing } : {}),
           ...(m.kind === 'door' ? { hinge: 'start' as const } : {}),
           ...(top !== null ? { topMm: top } : {}),
           ...(sill !== null ? { sillMm: sill } : {}),
           ...(depth !== null ? { depthMm: depth } : {}),
-        };
+        } as Segment;
         p.segments.push(s);
         measure({ kind: 'segment', id: s.id }, cm(ps.len));
       });
@@ -144,6 +146,7 @@ export function importRoomSketch(file: RSFile, defs: Registry, opt: ImportOption
       p.objects.push({ id: oid, parent: room.id, order: objKeys[j]!, name, def: `${rd.id}@${rd.version}`, params: full, rot, anchors: [ax, ay], snapshot: snapshot(rd, full, ctx, name) });
     });
   });
+  unfoldNooks(p, id);
   arrangeLevel(p, levelId);
   return p;
 }

@@ -1,12 +1,13 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, toRaw, watch } from 'vue';
-import { canonicalJSON, check, importRoomSketch, layout, newHome, roomView, solve, type Id, type Project, type RSFile, type Unit } from '@debkosh/naksha-core';
+import { canonicalJSON, check, importRoomSketch, unfoldNooks, layout, newHome, roomView, solve, type Id, type Project, type RSFile, type Unit } from '@debkosh/naksha-core';
 import { deleteHome, getKV, loadHomes, persist, saveHome, setKV } from './db';
 import { registry, rules } from './defs';
 import { loadConfig, syncHomes, type SyncConfig } from './sync';
 import sample from '@debkosh/naksha-defs/samples/home.roomsketch.json';
 
-const clone = <T>(x: T): T => structuredClone(toRaw(x));
+/** A plain copy. JSON, not structuredClone: edits can leave reactive proxies inside arrays. */
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(toRaw(x))) as T;
 const UNDO_MAX = 100;
 
 export type View = 'plan' | 'floor' | '3d';
@@ -136,6 +137,7 @@ export const useStore = defineStore('naksha', () => {
     const v0 = version.value;
     try {
       const res = await syncHomes(cfg, homes.value.map(clone));
+      for (const h of res.homes) if (unfoldNooks(h)) version.value++; // older devices may still send nook pieces
       if (version.value === v0) {
         homes.value = res.homes;
         for (const h of res.homes) await saveHome(h);
@@ -173,6 +175,8 @@ export const useStore = defineStore('naksha', () => {
   async function init() {
     void persist();
     homes.value = await loadHomes();
+    // nooks used to be wall pieces; they are outline walls now
+    for (const h of homes.value) if (unfoldNooks(h)) await saveHome(clone(h));
     if (!homes.value.length) {
       const p = importRoomSketch(sample as RSFile, registry, { projectName: 'Sample home' });
       homes.value = [p];

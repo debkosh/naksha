@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, watch } from 'vue';
-import { addSegment, flipSegments, formatLength, moveSegment, removeSegment, setReading, targetKey, type Issue, type SegmentKind } from '@debkosh/naksha-core';
+import { addSegment, flipSegments, formatLength, moveSegment, removeSegment, runThrough, setReading, targetKey, type Issue, type SegmentKind } from '@debkosh/naksha-core';
+import { ref } from 'vue';
 import { useStore } from '../lib/store';
 import { cornerOf } from '../lib/plan';
 import LenInput from './LenInput.vue';
@@ -11,7 +12,7 @@ const st = useStore();
 
 const KINDS: { k: SegmentKind; label: string }[] = [
   { k: 'wall', label: 'Wall' }, { k: 'door', label: 'Door' }, { k: 'door2', label: 'Double door' }, { k: 'sliding', label: 'Sliding door' },
-  { k: 'window', label: 'Window' }, { k: 'opening', label: 'Opening' }, { k: 'nook', label: 'Nook / recess' },
+  { k: 'window', label: 'Window' }, { k: 'opening', label: 'Opening' },
 ];
 const ARROW: Record<string, string> = { '0': '→', '90': '↓', '180': '←', '270': '↑' };
 
@@ -39,6 +40,7 @@ function issueText(x: Issue): string {
   const f = (mm: number) => formatLength(mm, u.value, { suffix: u.value !== 'ftin' });
   if (x.code === 'closure') return `${x.axis === 'x' ? 'Left–right' : 'Up–down'} walls don't close: off by ${f(Math.abs(x.residualMm))}. Re-check one of them.`;
   if (x.code === 'segments') return `Wall ${label(wallIdx.value.get(x.wall) ?? -1)}: pieces add to ${f(x.segmentsMm)} but the wall is ${f(x.wallMm)}.`;
+  if (x.code === 'run') return `End to end ${x.walls.map((w) => label(wallIdx.value.get(w) ?? -1)).join(' + ')}: measured ${f(x.runMm)}, but those walls add to ${f(x.wallsMm)}.`;
   return `Wall ${label(wallIdx.value.get(x.wall) ?? -1)}${x.segment ? ': pieces are longer than the wall' : ` works out negative (${f(x.mm)}). A number is off, or the sketch has this step the wrong way`}.`;
 }
 const counts = computed(() => {
@@ -49,10 +51,28 @@ const counts = computed(() => {
 
 const ceiling = computed(() => st.room && st.home ? st.home.measurements.filter((m) => m.target.kind === 'ceiling' && m.target.id === st.room!.id).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.valueMm ?? null : null);
 
+/* end-to-end readings: one straight line across several walls, e.g. past a nook */
+const runs = computed(() => {
+  const s = st.solved;
+  if (!s) return [];
+  const mine = new Set(s.v.walls.map((w) => w.id));
+  return [...s.v.readings.values()].filter((m) => m.target.kind === 'run' && m.target.walls.every((w) => mine.has(w)))
+    .map((m) => ({ m, walls: (m.target as { walls: string[] }).walls, name: (m.target as { walls: string[] }).walls.map((w) => label(wallIdx.value.get(w) ?? -1)).join(' + ') }));
+});
+const newRun = ref<string[] | null>(null);
+function runFor(wall: string) {
+  const r = st.room;
+  if (!r || !st.home) return null;
+  const ws = runThrough(st.home, r.id, wall);
+  if (!ws || runs.value.some((x) => x.walls.join() === ws.join())) return null;
+  return ws;
+}
+function setRun(walls: string[], mm: number | null) { st.edit((p) => setReading(p, { kind: 'run', walls }, mm)); newRun.value = null; }
+
 function setWall(id: string, mm: number | null) { st.edit((p) => setReading(p, { kind: 'wall', id }, mm)); }
 function setSeg(id: string, mm: number | null) { st.edit((p) => setReading(p, { kind: 'segment', id }, mm)); }
 function setCeil(mm: number | null) { const r = st.room; if (r) st.edit((p) => setReading(p, { kind: 'ceiling', id: r.id }, mm)); }
-function segField(id: string, key: 'topMm' | 'sillMm' | 'depthMm', mm: number | null) {
+function segField(id: string, key: 'topMm' | 'sillMm', mm: number | null) {
   st.edit((p) => { const s = p.segments.find((x) => x.id === id); if (!s) return; if (mm == null) delete s[key]; else s[key] = mm; });
 }
 function segSet(id: string, patch: Record<string, unknown>) { st.edit((p) => { const s = p.segments.find((x) => x.id === id); if (s) Object.assign(s, patch); }); }
@@ -76,6 +96,11 @@ watch(() => props.selWall, async (id) => {
     <ul v-if="st.solved.s.issues.length" class="iss"><li v-for="(x, k) in st.solved.s.issues" :key="k">{{ issueText(x) }}</li></ul>
     <div class="key"><span><i class="k-in"></i>entered</span><span><i class="k-calc"></i>calculated</span><span><i class="k-unk"></i>unknown</span><span><i class="k-bad"></i>doesn't add up</span></div>
     <div class="row ceil"><span class="from">Ceiling height</span><LenInput :value="ceiling" :unit="u" label="Ceiling height" @commit="setCeil" /></div>
+    <div v-if="runs.length || newRun" class="card runs">
+      <p class="note">End to end, across the walls on one line:</p>
+      <div v-for="x in runs" :key="x.m.id" class="row"><span class="from">{{ x.name }}</span><LenInput :value="x.m.valueMm" :unit="u" :label="`End to end ${x.name}`" @commit="(mm) => setRun(x.walls, mm)" /></div>
+      <div v-if="newRun" class="row"><span class="from">{{ newRun.map((w) => label(wallIdx.get(w) ?? -1)).join(' + ') }}</span><LenInput :value="null" :unit="u" label="New end-to-end reading" @commit="(mm) => setRun(newRun!, mm)" /><button class="x" aria-label="Cancel" @click="newRun = null">×</button></div>
+    </div>
     <div v-for="r in rows" :id="'w-' + r.w.id" :key="r.w.id" class="card" :class="{ on: r.w.id === selWall }" @click="emit('wall', r.w.id)">
       <div class="row">
         <span class="nm">{{ r.name }}<small>{{ r.arrow }}</small></span>
@@ -98,11 +123,11 @@ watch(() => props.selWall, async (id) => {
             </template>
             <template v-if="s.sg.kind === 'window'"><span class="from">sill</span><LenInput :value="s.sg.sillMm" :unit="u" label="Sill height" @commit="(mm) => segField(s.sg.id, 'sillMm', mm)" /></template>
             <span class="from">top</span><LenInput :value="s.sg.topMm" :unit="u" label="Top above floor" @commit="(mm) => segField(s.sg.id, 'topMm', mm)" />
-            <template v-if="s.sg.kind === 'nook'"><span class="from">depth</span><LenInput :value="s.sg.depthMm" :unit="u" label="Nook depth" @commit="(mm) => segField(s.sg.id, 'depthMm', mm)" /></template>
           </div>
         </div>
         <p class="note">In order from corner {{ r.name.split('–')[0] }}. <button class="link" @click.stop="st.edit((p) => flipSegments(p, r.w.id))">⇄ Flip order</button></p>
       </div>
+      <button v-if="r.w.id === selWall && runFor(r.w.id)" class="link run" @click.stop="newRun = runFor(r.w.id)">↔ Measure end to end along this line</button>
       <select class="add" aria-label="Add a piece" @click.stop @change="add(r.w.id, $event)">
         <option value="">{{ r.segs.length ? '+ Add piece…' : '+ Add a door, window or opening…' }}</option>
         <option v-for="t in KINDS" :key="t.k" :value="t.k">{{ t.label }}</option>
@@ -131,6 +156,7 @@ watch(() => props.selWall, async (id) => {
 .x:disabled { opacity: .3; }
 .note { font-size: 12px; color: var(--mut); margin: 4px 0 0; }
 .link { border: 0; background: none; color: var(--blue); cursor: pointer; font-size: 12px; padding: 0; }
+.run { display: block; margin: 6px 0 2px; }
 .add { border: 0; background: none; color: var(--blue); min-height: 32px; font-size: 13px; padding: 0; max-width: 100%; }
 select { min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); padding: 0 6px; }
 </style>

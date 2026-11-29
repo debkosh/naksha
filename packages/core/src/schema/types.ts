@@ -56,7 +56,7 @@ export interface Wall {
   sketchLen: number;
 }
 
-export type SegmentKind = 'wall' | 'door' | 'door2' | 'sliding' | 'window' | 'opening' | 'nook';
+export type SegmentKind = 'wall' | 'door' | 'door2' | 'sliding' | 'window' | 'opening';
 
 /** A piece of a wall, in order from the wall's start corner. Its length is a measurement. */
 export interface Segment {
@@ -72,8 +72,6 @@ export interface Segment {
   topMm?: Mm;
   /** Windows: sill above the floor. */
   sillMm?: Mm;
-  /** Nooks: how far back the recess goes. */
-  depthMm?: Mm;
 }
 
 export type MeasureTarget =
@@ -81,7 +79,9 @@ export type MeasureTarget =
   | { kind: 'segment'; id: Id }
   | { kind: 'ceiling'; id: Id } // room
   | { kind: 'offset'; id: Id; anchor: 0 | 1 } // object anchor
-  | { kind: 'diagonal'; room: Id; from: Id; to: Id }; // wall start corners (v1.1)
+  | { kind: 'diagonal'; room: Id; from: Id; to: Id } // wall start corners (v1.1)
+  /** End to end along one straight line made of several walls, e.g. across a nook's mouth. */
+  | { kind: 'run'; walls: Id[] };
 
 /** One reading. Several readings of the same target are kept; the newest wins until reconcile lands. */
 export interface Measurement {
@@ -96,7 +96,7 @@ export interface Measurement {
 
 /**
  * Distance from a wall to the object, along the wall's inward normal (signed: negative
- * goes behind the wall, e.g. into a nook). `ref` says what is measured: the object's
+ * goes behind the wall line). `ref` says what is measured: the object's
  * centre, or its edge nearest the wall.
  */
 export interface Anchor {

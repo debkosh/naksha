@@ -18,7 +18,9 @@ export interface Value { mm: Mm | null; source: Source; }
 export type Issue =
   | { code: 'closure'; axis: 'x' | 'y'; residualMm: Mm; walls: Id[] }
   | { code: 'segments'; wall: Id; segmentsMm: Mm; wallMm: Mm }
-  | { code: 'negative'; wall: Id; segment?: Id; mm: Mm };
+  | { code: 'negative'; wall: Id; segment?: Id; mm: Mm }
+  /** An end-to-end reading across several walls disagrees with them. */
+  | { code: 'run'; walls: Id[]; runMm: Mm; wallsMm: Mm };
 
 export interface Solution {
   /** Keyed by wall or segment id. */
@@ -29,7 +31,8 @@ export interface Solution {
 }
 
 interface Term { v: Id; c: number; }
-interface Eq { kind: 'closure-x' | 'closure-y' | 'segments'; wall?: Id; terms: Term[]; }
+/** Σ c·v = k */
+interface Eq { kind: 'closure-x' | 'closure-y' | 'segments' | 'run'; wall?: Id; terms: Term[]; k: number; }
 
 /** cos/sin that are exact at multiples of 90°. */
 export function unitDir(deg: number): { x: number; y: number } {
@@ -54,13 +57,19 @@ export function solve(v: RoomView, toleranceMm = 5): Solution {
   }
   const get = (id: Id) => known.get(id) ?? calc.get(id);
 
-  const eqs: Eq[] = [{ kind: 'closure-x', terms: [] }, { kind: 'closure-y', terms: [] }];
+  const eqs: Eq[] = [{ kind: 'closure-x', terms: [], k: 0 }, { kind: 'closure-y', terms: [], k: 0 }];
   for (const w of v.walls) {
     const d = unitDir(w.dir);
     if (d.x) eqs[0]!.terms.push({ v: w.id, c: d.x });
     if (d.y) eqs[1]!.terms.push({ v: w.id, c: d.y });
     const segs = v.segments.get(w.id) ?? [];
-    if (segs.length) eqs.push({ kind: 'segments', wall: w.id, terms: [{ v: w.id, c: 1 }, ...segs.map((s) => ({ v: s.id, c: -1 }))] });
+    if (segs.length) eqs.push({ kind: 'segments', wall: w.id, terms: [{ v: w.id, c: 1 }, ...segs.map((s) => ({ v: s.id, c: -1 }))], k: 0 });
+  }
+  // end-to-end readings over walls of this room
+  const mine = new Set(v.walls.map((w) => w.id));
+  for (const m of v.readings.values()) {
+    if (m.target.kind !== 'run' || !m.target.walls.length || !m.target.walls.every((w) => mine.has(w))) continue;
+    eqs.push({ kind: 'run', terms: m.target.walls.map((w) => ({ v: w, c: 1 })), k: m.valueMm });
   }
 
   for (let changed = true; changed;) {
@@ -70,7 +79,7 @@ export function solve(v: RoomView, toleranceMm = 5): Solution {
       if (un.length !== 1) continue;
       const u = un[0]!;
       const rest = e.terms.reduce((a, t) => (t === u ? a : a + t.c * get(t.v)!), 0);
-      calc.set(u.v, Math.round(-rest / u.c));
+      calc.set(u.v, Math.round((e.k - rest) / u.c));
       changed = true;
     }
   }
@@ -78,9 +87,13 @@ export function solve(v: RoomView, toleranceMm = 5): Solution {
   const issues: Issue[] = [], bad = new Set<Id>();
   for (const e of eqs) {
     if (e.terms.some((t) => get(t.v) === undefined)) continue;
-    const res = e.terms.reduce((a, t) => a + t.c * get(t.v)!, 0);
+    const res = e.terms.reduce((a, t) => a + t.c * get(t.v)!, 0) - e.k;
     if (Math.abs(res) <= toleranceMm) continue;
-    if (e.kind === 'segments') {
+    if (e.kind === 'run') {
+      const walls = e.terms.map((t) => t.v);
+      issues.push({ code: 'run', walls, runMm: e.k, wallsMm: Math.round(e.k + res) });
+      walls.forEach((w) => bad.add(w));
+    } else if (e.kind === 'segments') {
       const wallMm = get(e.wall!)!;
       issues.push({ code: 'segments', wall: e.wall!, wallMm, segmentsMm: Math.round(wallMm - res) });
       bad.add(e.wall!);

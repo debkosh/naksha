@@ -14,34 +14,47 @@ describe('fixture: living room (Room Sketch default, 2026-11-29)', () => {
   const mm = (id: string) => s.values.get(id)!;
   const byLabel = Object.fromEntries(v.walls.map((w, i) => [wallLabel(i, v.walls.length), w]));
 
-  it('imports both rooms with nothing dropped', () => {
+  it('imports both rooms with nothing dropped; the nook is part of the outline', () => {
     expect(p.rooms.map((r) => r.name)).toEqual(['Living room', 'Room 5']);
-    expect(v.walls).toHaveLength(6);
-    expect(v.objects).toHaveLength(17); // 8 fans/lights/pendant + 9 furniture
+    expect(v.walls).toHaveLength(10); // 6 walls, with the fridge nook as 3 more and A–B split around it
+    expect(v.objects).toHaveLength(17);
     expect(p.objects.every((o) => o.snapshot.footprint)).toBe(true);
+    expect(p.segments.some((x) => (x.kind as string) === 'nook')).toBe(false);
   });
 
-  it('solves walls A–F with no conflicts', () => {
+  it('solves every wall with no conflicts', () => {
     expect(s.issues).toEqual([]);
-    const want: Record<string, [number, string]> = {
-      'A–B': [8723, 'calculated'], 'B–C': [1220, 'entered'], 'C–D': [1723, 'entered'],
-      'D–E': [1780, 'calculated'], 'E–F': [7000, 'entered'], 'F–A': [3000, 'entered'],
-    };
-    for (const [k, [val, src]] of Object.entries(want)) expect(mm(byLabel[k]!.id), k).toEqual({ mm: val, source: src });
+    // walls in drawing order: [label, direction, mm, source]
+    const want: [string, number, number, string][] = [
+      ['A–B', 90, 1678, 'calculated'], // wall 60.1 + double door 91.5 + wall 16.2
+      ['B–C', 180, 750, 'entered'], // into the nook
+      ['C–D', 90, 1213, 'entered'], // back of the nook
+      ['D–E', 0, 750, 'entered'], // out of the nook
+      ['E–F', 90, 5832, 'calculated'], // the rest of the old A–B
+      ['F–G', 0, 1220, 'entered'],
+      ['G–H', 270, 1723, 'entered'],
+      ['H–I', 0, 1780, 'calculated'],
+      ['I–J', 270, 7000, 'entered'],
+      ['J–A', 180, 3000, 'entered'],
+    ];
+    want.forEach(([k, dir, val, src], i) => {
+      expect(wallLabel(i, 10), k).toBe(k);
+      expect(v.walls[i]!.dir, k).toBe(dir);
+      expect(mm(v.walls[i]!.id), k).toEqual({ mm: val, source: src });
+    });
     expect(layout(v, s).gapMm).toBe(0);
   });
 
-  it('fills the unknown wall pieces on A–B and E–F', () => {
+  it('keeps the end-to-end reading checks and fills the unknown pieces', () => {
     const seg = (wall: string) => v.segments.get(byLabel[wall]!.id)!;
-    const ab = seg('A–B');
-    expect(ab.map((x) => x.kind)).toEqual(['wall', 'door2', 'wall', 'nook', 'wall', 'door', 'wall', 'door', 'wall']);
-    expect(ab.map((x) => mm(x.id).mm)).toEqual([601, 915, 162, 1213, 303, 795, 3362, 992, 380]);
-    expect(mm(ab[6]!.id).source).toBe('calculated');
-    expect(ab[1]!.swing).toBe('out');
-    expect(ab[3]).toMatchObject({ kind: 'nook', depthMm: 750, topMm: 2130 });
+    expect(seg('A–B').map((x) => [x.kind, mm(x.id).mm])).toEqual([['wall', 601], ['door2', 915], ['wall', 162]]);
+    expect(seg('A–B')[1]!.swing).toBe('out');
     const ef = seg('E–F');
-    expect(ef.map((x) => mm(x.id).mm)).toEqual([3660, 1180, 2160]);
-    expect(ef[1]).toMatchObject({ kind: 'opening', topMm: 2740 });
+    expect(ef.map((x) => [x.kind, mm(x.id).mm])).toEqual([['wall', 303], ['door', 795], ['wall', 3362], ['door', 992], ['wall', 380]]);
+    expect(mm(ef[2]!.id).source).toBe('calculated');
+    const ij = seg('I–J');
+    expect(ij.map((x) => mm(x.id).mm)).toEqual([3660, 1180, 2160]);
+    expect(ij[1]).toMatchObject({ kind: 'opening', topMm: 2740 });
   });
 
   it('keeps the ceiling height', () => {

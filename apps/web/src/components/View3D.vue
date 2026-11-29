@@ -50,14 +50,7 @@ function addRoom(r: PlacedRoom) {
       const top = p.top ?? 2130;
       if (p.kind === 'wall') slab(p.a, p.b, 0, H, T, out, wallMat);
       else if (p.kind === 'window') { slab(p.a, p.b, 0, p.sill ?? 900, T, out, wallMat); slab(p.a, p.b, top, H, T, out, wallMat); slab(p.a, p.b, p.sill ?? 900, top, 10, out, glassMat); }
-      else if (p.kind === 'nook') {
-        const d = p.depth ?? 750, back = (q: { x: number; y: number }) => ({ x: q.x + out.x * d, y: q.y + out.y * d });
-        slab(back(p.a), back(p.b), 0, H, T, out, wallMat);
-        slab(p.a, p.b, top, H, T, out, wallMat);
-        const side = { x: (p.b.x - p.a.x), y: (p.b.y - p.a.y) }, sl = Math.hypot(side.x, side.y) || 1;
-        slab(p.a, back(p.a), 0, H, T, { x: -side.x / sl, y: -side.y / sl }, wallMat);
-        slab(back(p.b), p.b, 0, H, T, { x: side.x / sl, y: side.y / sl }, wallMat);
-      } else slab(p.a, p.b, top, H, T, out, wallMat); // doors and openings: wall above
+      else slab(p.a, p.b, top, H, T, out, wallMat); // doors and openings: wall above
     }
   }
   for (const o of r.objects) addItem(o);

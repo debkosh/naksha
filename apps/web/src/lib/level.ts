@@ -5,7 +5,7 @@ import { ceilingOf, layout, pose, rotate, roomView, solve, toWorld, type Project
 export interface PlacedRoom {
   room: Room;
   outline: Pt[];
-  walls: { a: Pt; b: Pt; inward: Pt; pieces: { a: Pt; b: Pt; kind: string; top?: number; sill?: number; depth?: number }[] }[];
+  walls: { a: Pt; b: Pt; inward: Pt; pieces: { a: Pt; b: Pt; kind: string; top?: number; sill?: number }[] }[];
   objects: { name: string; foot: WorldShape; tags: string[]; heightMm: number; elevMm: number; symbol?: string; rot: number; centre: Pt }[];
   ceilingMm: number;
   areaM2: number;
@@ -28,7 +28,7 @@ export function placeRoom(p: Project, room: Room): PlacedRoom {
     const at = (d: number) => T({ x: w.start.x + w.dir.x * Math.min(d, w.len), y: w.start.y + w.dir.y * Math.min(d, w.len) });
     const pieces = segs.length ? segs.map((sg, k) => {
       const len = vals[k] && vals[k]! > 0 ? vals[k]! : each;
-      const pc = { a: at(t), b: at(t + len), kind: sg.kind, ...(sg.topMm != null ? { top: sg.topMm } : {}), ...(sg.sillMm != null ? { sill: sg.sillMm } : {}), ...(sg.depthMm != null ? { depth: sg.depthMm } : {}) };
+      const pc = { a: at(t), b: at(t + len), kind: sg.kind, ...(sg.topMm != null ? { top: sg.topMm } : {}), ...(sg.sillMm != null ? { sill: sg.sillMm } : {}) };
       t += len;
       return pc;
     }) : [{ a: T(w.start), b: T(w.end), kind: 'wall' }];

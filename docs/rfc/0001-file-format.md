@@ -22,8 +22,8 @@ need no migration later.
 
 ## Measurements
 
-Readings are records, not fields. Each targets a wall, segment, ceiling, object anchor offset
-or (v1.1) diagonal, with `valueMm`, `source`, time `at` and an optional note. Several readings
+Readings are records, not fields. Each targets a wall, segment, ceiling, object anchor offset,
+a **run** (end to end along one line across several walls, e.g. past a nook) or (v1.1) a diagonal, with `valueMm`, `source`, time `at` and an optional note. Several readings
 of one target are all kept; until reconcile lands (v1.1), the newest wins.
 
 ## Objects
@@ -34,7 +34,14 @@ footprint, zones, tags, label, height and elevation, computed when saved. A devi
 the definition still draws and checks the object from the snapshot (the 2D-complete rule).
 
 Anchor distances run along the wall's inward normal and are signed: negative is behind the
-wall line, e.g. a fridge inside a nook.
+wall line.
+
+## Nooks
+
+A nook (recess) is part of the outline: walls going in, across and back out. There is no nook
+piece type. Older data that has one is converted on import and on load (`unfoldNooks`): the
+wall splits around the nook, its width and depth become wall readings, and an end-to-end
+reading of the old wall becomes a run over the walls on that line.
 
 ## Derived data
 
@@ -43,7 +50,8 @@ Solved lengths, coordinates and check results are computed, never stored as trut
 ## Migration
 
 Room Sketch v1 imports through `importRoomSketch`: cm → mm, wall indexes → ids, corner
-index + world sign anchors → wall id + inward distance. The sample home in
+index + world sign anchors → wall id + inward distance, nooks → outline walls. A nook's
+header height (the top of its mouth) has no place yet and is dropped. The sample home in
 `packages/defs/samples` must import with nothing lost (tested).
 
 ## Sync records

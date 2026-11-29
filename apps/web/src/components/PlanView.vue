@@ -205,7 +205,6 @@ defineExpose({ fit, zoomBy });
               <line v-for="o in [-2.5, 2.5]" :key="o" :x1="p.a.x + w.inward.x * o * upx" :y1="p.a.y + w.inward.y * o * upx" :x2="p.b.x + w.inward.x * o * upx" :y2="p.b.y + w.inward.y * o * upx" class="win" :stroke-width="1.5 * upx" />
             </template>
             <path v-else-if="p.kind === 'door' || p.kind === 'door2'" :d="doorArc(p.a, p.b, p.seg?.swing === 'out' ? { x: -w.inward.x, y: -w.inward.y } : w.inward, p.kind === 'door2')" class="door" :stroke-width="1.5 * upx" />
-            <polyline v-else-if="p.kind === 'nook'" :points="[p.a, { x: p.a.x - w.inward.x * (p.seg?.depthMm ?? 750), y: p.a.y - w.inward.y * (p.seg?.depthMm ?? 750) }, { x: p.b.x - w.inward.x * (p.seg?.depthMm ?? 750), y: p.b.y - w.inward.y * (p.seg?.depthMm ?? 750) }, p.b].map((q) => `${q.x},${q.y}`).join(' ')" class="nook" :stroke-width="3 * upx" />
             <line v-else :x1="p.a.x" :y1="p.a.y" :x2="p.b.x" :y2="p.b.y" class="open" :stroke-width="1.4 * upx" :stroke-dasharray="`${4 * upx} ${3 * upx}`" />
             <line v-if="k > 0" :x1="p.a.x - w.inward.x * 7 * upx" :y1="p.a.y - w.inward.y * 7 * upx" :x2="p.a.x + w.inward.x * 7 * upx" :y2="p.a.y + w.inward.y * 7 * upx" class="tick" :stroke-width="1.2 * upx" />
             <text v-if="p.kind !== 'whole'" v-bind="{ x: labelAt(p.a, p.b, w.inward, 9 * upx).x, y: labelAt(p.a, p.b, w.inward, 9 * upx).y }" :text-anchor="labelAt(p.a, p.b, w.inward, 9 * upx).anchor" :font-size="fs * 0.85" class="lbl" :fill="tone(p.tone)" :stroke-width="3 * upx">{{ p.kind === 'wall' ? '' : p.kind === 'door2' ? 'dbl door ' : p.kind + ' ' }}{{ p.label }}</text>
@@ -254,7 +253,6 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: non
 .wall { stroke: var(--ink); stroke-linecap: square; }
 .win { stroke: var(--blue); }
 .door { fill: none; stroke: var(--door); }
-.nook { fill: var(--fill); stroke: var(--ink); }
 .open { stroke: var(--mut); }
 .tick { stroke: var(--ink); }
 .sel { stroke: var(--blue); opacity: .22; stroke-linecap: round; }

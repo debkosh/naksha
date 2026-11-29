@@ -11,3 +11,4 @@ export * from './import/roomsketch.js';
 export * from './sketch/index.js';
 export * from './edit/index.js';
 export * from './records/index.js';
+export * from './migrate/nooks.js';
