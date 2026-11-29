@@ -29,8 +29,8 @@ jobs:
       - run: pnpm defcheck --out out/defcheck
       # First run creates the Pages project; later runs find it and move on.
       - name: Ensure Pages project
-        run: npx --yes wrangler@3 pages project create naksha --production-branch main || true
+        run: npx --yes wrangler@3 pages project create naksha-debkosh --production-branch main || true
       # Run from apps/web so wrangler picks up functions/ (the /relay sync proxy).
       - name: Deploy to Cloudflare Pages
         working-directory: apps/web
-        run: npx --yes wrangler@3 pages deploy dist --project-name naksha --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
+        run: npx --yes wrangler@3 pages deploy dist --project-name naksha-debkosh --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
