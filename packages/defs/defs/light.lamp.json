@@ -3,24 +3,127 @@
   "version": 1,
   "name": "Lamp",
   "category": "furniture",
-  "tags": ["furniture", "lamp", "light"],
+  "tags": [
+    "furniture",
+    "lamp",
+    "light"
+  ],
   "params": {
-    "style": { "type": "enum", "default": "floor", "options": ["floor", "table"], "label": "Style" },
-    "height": { "type": "length", "default": 1600, "min": 200, "max": 2200, "label": "Height" },
-    "shadeD": { "type": "length", "default": 420, "min": 100, "max": 900, "label": "Shade diameter" },
-    "baseD": { "type": "length", "default": 300, "min": 80, "max": 600, "label": "Base diameter" },
-    "elev": { "type": "length", "default": 0, "min": 0, "max": 1500, "label": "Stands on (0 = floor)" },
-    "color": { "type": "color", "default": "#2b2b2b", "label": "Body" },
-    "shadeColor": { "type": "color", "default": "#f3ead8", "label": "Shade" },
-    "lightColor": { "type": "color", "default": "#ffd49a", "label": "Light" },
-    "on": { "type": "bool", "default": true, "label": "On" }
+    "style": {
+      "type": "enum",
+      "default": "floor",
+      "options": [
+        "floor",
+        "table"
+      ],
+      "label": "Style"
+    },
+    "height": {
+      "type": "length",
+      "default": 1600,
+      "min": 200,
+      "max": 2200,
+      "label": "Height"
+    },
+    "shadeD": {
+      "type": "length",
+      "default": 420,
+      "min": 100,
+      "max": 900,
+      "label": "Shade diameter"
+    },
+    "baseD": {
+      "type": "length",
+      "default": 300,
+      "min": 80,
+      "max": 600,
+      "label": "Base diameter"
+    },
+    "elev": {
+      "type": "length",
+      "default": 0,
+      "min": 0,
+      "max": 1500,
+      "label": "Stands on (0 = floor)"
+    },
+    "color": {
+      "type": "color",
+      "default": "#2b2b2b",
+      "label": "Body"
+    },
+    "shadeColor": {
+      "type": "color",
+      "default": "#f3ead8",
+      "label": "Shade"
+    },
+    "lightColor": {
+      "type": "color",
+      "default": "#ffd49a",
+      "label": "Light"
+    },
+    "watts": {
+      "type": "number",
+      "default": 9,
+      "min": 1,
+      "max": 200,
+      "step": 1,
+      "label": "Brightness, watts"
+    },
+    "on": {
+      "type": "bool",
+      "default": true,
+      "label": "On"
+    }
   },
-  "mount": { "surface": "floor", "anchor": "centre", "rotations": [0] },
-  "plan": { "footprint": { "circle": { "r": "max(shadeD, baseD) / 2" } }, "symbol": "lamp" },
-  "body": { "height": "height", "elev": "elev" },
+  "mount": {
+    "surface": "floor",
+    "anchor": "centre",
+    "rotations": [
+      0
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "circle": {
+        "r": "max(shadeD, baseD) / 2"
+      }
+    },
+    "symbol": "lamp"
+  },
+  "body": {
+    "height": "height",
+    "elev": "elev"
+  },
   "presets": {
-    "floor-lamp": { "label": "Floor lamp", "params": { "style": "floor", "height": 1600, "shadeD": 420, "baseD": 300, "elev": 0 } },
-    "table-lamp": { "label": "Table lamp, on a table", "params": { "style": "table", "height": 450, "shadeD": 300, "baseD": 150, "elev": 750 } },
-    "bedside": { "label": "Bedside lamp", "params": { "style": "table", "height": 400, "shadeD": 260, "baseD": 140, "elev": 500 } }
+    "floor-lamp": {
+      "label": "Floor lamp",
+      "params": {
+        "style": "floor",
+        "height": 1600,
+        "shadeD": 420,
+        "baseD": 300,
+        "elev": 0
+      }
+    },
+    "table-lamp": {
+      "label": "Table lamp, on a table",
+      "params": {
+        "style": "table",
+        "height": 450,
+        "shadeD": 300,
+        "baseD": 150,
+        "elev": 750
+      }
+    },
+    "bedside": {
+      "label": "Bedside lamp",
+      "params": {
+        "style": "table",
+        "height": 400,
+        "shadeD": 260,
+        "baseD": 140,
+        "elev": 500
+      }
+    }
   }
 }

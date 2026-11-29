@@ -31,6 +31,8 @@ function cyl(g: THREE.Group, r: number, h: number, x: number, y: number, z: numb
 }
 
 const num = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? v : d);
+/** Spot intensity per watt: a 15 W fitting gives 5. */
+const PER_W = 1 / 3;
 const hex = (v: unknown, d: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : d);
 const cache = new Map<string, THREE.MeshStandardMaterial>();
 /** A material in a person-picked colour (shared, so many items don't make many materials). */
@@ -345,15 +347,16 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
         g.add(petal);
       }
     }
-    spot(g, lc, 4, 0, top - sh, 0, lit, on, -1, 60, 5);
-    lamp(g, lc, 0.6, 0, top - sh * 0.5, 0, lit, on, 3); // the glow through the petals, onto the ceiling too
+    const pw = num(p.watts, 9) * PER_W;
+    spot(g, lc, pw, 0, top - sh, 0, lit, on, -1, 60, 5);
+    lamp(g, lc, pw * 0.15, 0, top - sh * 0.5, 0, lit, on, 3); // the glow through the petals, onto the ceiling too
   } else if (o.def.startsWith('pendant.')) {
     const r = rectOf(o.local), len = r?.w ?? num(p.length, 1050), wid = r?.d ?? num(p.width, 80), bh = num(p.bodyH, 60), bottom = num(p.bottom, 1600);
     const finish: Record<string, string> = { walnut: '#6b4429', 'light-oak': '#c9a273', 'matte-black': '#1f1e1d', white: '#ece9e3' };
     const lc = hex(p.lightColor, '#ffd7a0');
     box(g, len, bh, wid, 0, bottom + bh / 2, 0, tint(finish[String(p.finish)] ?? '#6b4429', 0.55));
     box(g, len - 30, 4, Math.min(18, wid - 10), 0, bottom + 2, 0, glow(lc, on, lit)); // the light strip underneath
-    spot(g, lc, 5, 0, bottom - 10, 0, lit, on, -1, 55, 5);
+    spot(g, lc, num(p.watts, 12) * PER_W, 0, bottom - 10, 0, lit, on, -1, 55, 5);
     const sup = o.zones.supports;
     const pts = sup && 'points' in sup ? sup.points : [{ x: -len / 4, y: 0 }, { x: len / 4, y: 0 }];
     for (const q of pts) {
@@ -389,8 +392,8 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     cyl(g, table ? 14 : 12, h - shadeH, 0, el + (h - shadeH) / 2, 0, body, 12);
     const shade = new THREE.Mesh(new THREE.CylinderGeometry(sd * 0.36 * M, sd / 2 * M, shadeH * M, 28, 1, true), new THREE.MeshStandardMaterial({ color: hex(p.shadeColor, '#f3ead8'), emissive: on ? lc : '#000000', emissiveIntensity: on ? (lit ? 0.9 : 0.25) : 0, side: THREE.DoubleSide, roughness: 0.9 }));
     shade.position.y = (el + h - shadeH / 2) * M; g.add(shade);
-    spot(g, lc, table ? 2.5 : 4, 0, el + h - shadeH * 0.6, 0, lit, on, -1, 60, table ? 3 : 5);
-    lamp(g, lc, 0.25, 0, el + h - shadeH / 2, 0, lit, on, 2); // the shade's own glow
+    spot(g, lc, num(p.watts, 9) * PER_W, 0, el + h - shadeH * 0.6, 0, lit, on, -1, 60, table ? 3 : 5);
+    lamp(g, lc, num(p.watts, 9) * 0.03, 0, el + h - shadeH / 2, 0, lit, on, 2); // the shade's own glow
   } else if (o.def === 'tv.wall') {
     const r = rectOf(o.local), w = r?.w ?? 1218, t = r?.d ?? 30, h = Math.max(o.heightMm, 100), el = o.elevMm;
     box(g, w, h, t, 0, el + h / 2, 0, tint(hex(p.color, '#151515'), 0.3));
@@ -401,11 +404,12 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     box(g, len, th, wid, 0, o.elevMm + th / 2, 0, glow(lc, on, lit));
     // a few lights along the strip, so it washes the ceiling and walls
     const n = Math.max(1, Math.min(4, Math.round(len / 1500)));
-    for (let i = 0; i < n; i++) spot(g, lc, 1.2, -len / 2 + (len * (i + 0.5)) / n, o.elevMm + th, 0, lit, on, 1, 80, 1.6);
+    const segW = (num(p.wattsPerM, 10) * len) / 1000 / n;
+    for (let i = 0; i < n; i++) spot(g, lc, segW * 0.08, -len / 2 + (len * (i + 0.5)) / n, o.elevMm + th, 0, lit, on, 1, 80, 1.6);
   } else if (o.tags.includes('light')) {
     const s = o.local, rr = 'circle' in s ? s.circle.r : 75, lc = hex(p.lightColor, '#fff1dc');
     cyl(g, rr, Math.max(o.heightMm, 20), 0, o.elevMm + Math.max(o.heightMm, 20) / 2, 0, glow(lc, on, lit), 32);
-    spot(g, lc, 5, 0, o.elevMm - 10, 0, lit, on, -1, 50, 6);
+    spot(g, lc, num(p.watts, 15) * PER_W, 0, o.elevMm - 10, 0, lit, on, -1, 50, 6);
   } else {
     // unknown definition: the plan footprint as a box (the 2D-complete fallback)
     const r = rectOf(o.local), c = 'circle' in o.local ? o.local.circle.r * 2 : 0;

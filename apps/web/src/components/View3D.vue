@@ -19,6 +19,7 @@ const host = ref<HTMLDivElement>();
 const whole = ref(false);
 const night = ref(false);
 const note = ref('');
+const litNote = ref('');
 let hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, framed = '';
 const noGL = ref(false);
 let renderer: THREE.WebGLRenderer | null = null, scene: THREE.Scene, camera: THREE.PerspectiveCamera, controls: OrbitControls;
@@ -107,11 +108,46 @@ function aimSun(rooms: PlacedRoom[], centre: THREE.Vector3, size: number) {
   cam.updateProjectionMatrix();
 }
 
+/** Watts a light item draws while on (0 when off or not a light). */
+function wattsOf(o: PlacedRoom['objects'][number]): number {
+  const lightish = o.tags.includes('light') || o.tags.includes('lamp') || o.tags.includes('pendant');
+  if (!lightish || o.params.on === false) return 0;
+  if (o.def === 'light.strip') { const r = 'rect' in o.local ? o.local.rect.w : 1000; return (Number(o.params.wattsPerM) || 10) * r / 1000; }
+  const dflt: Record<string, number> = { 'light.ceiling': 15, 'pendant.linear': 12, 'light.lamp': 9, 'pendant.pinecone': 9 };
+  return Number(o.params.watts) || dflt[o.def] || 10;
+}
+
+/**
+ * Light bouncing off walls and ceiling isn't simulated, so at night the room gets an even
+ * fill in proportion to the watts that are on per square metre of floor, in their colours.
+ * About 10 W/m² (five 15 W lights, a cove and a pendant in a 23 m² room) reads as a
+ * comfortably lit room.
+ */
+function bounce(rooms: PlacedRoom[]) {
+  let watts = 0, area = 0;
+  const c = new THREE.Color(0, 0, 0);
+  for (const r of rooms) {
+    area += r.areaM2;
+    for (const o of r.objects) {
+      const w = wattsOf(o);
+      if (!w) continue;
+      watts += w;
+      c.add(new THREE.Color(typeof o.params.lightColor === 'string' ? o.params.lightColor : '#fff1dc').multiplyScalar(w));
+    }
+  }
+  const perM2 = area > 0 ? watts / area : 0;
+  hemi.intensity = Math.min(1.6, 0.04 + perM2 * 0.09);
+  if (watts > 0) { c.multiplyScalar(1 / watts); hemi.color.copy(c); hemi.groundColor.copy(c).multiplyScalar(0.55); }
+  litNote.value = watts > 0 ? `${Math.round(watts)} W on · ${perM2.toFixed(1)} W/m²` : 'All lights off';
+}
+
 function build() {
   if (!renderer) return;
   const isNight = night.value;
   // day: a strong sun through the openings, with a little sky light bouncing around; night: nearly dark
   hemi.intensity = isNight ? 0.04 : 1.3;
+  hemi.color.set(isNight ? 0xfff1dc : 0xe8f0ff); hemi.groundColor.set(0x8a7f70);
+  litNote.value = '';
   sun.intensity = isNight ? 0 : 7;
   sun.castShadow = !isNight;
   scene.background = new THREE.Color(isNight ? 0x0a0b10 : 0xcfdae3);
@@ -122,6 +158,7 @@ function build() {
   if (h) {
     const rooms = whole.value && st.level ? placeLevel(h, st.level.id) : st.room ? [placeRoom(h, { ...st.room, place: { x: 0, y: 0, rot: 0 } })] : [];
     rooms.forEach(addRoom);
+    if (isNight) bounce(rooms);
     const box = new THREE.Box3().setFromObject(content);
     if (!box.isEmpty()) {
       const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
@@ -215,6 +252,7 @@ watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value], b
       </div>
     </div>
     <div v-if="note" class="note" role="status">{{ note }}</div>
+    <div v-if="night && litNote" class="watts">{{ litNote }}</div>
     <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? 'Night: only the room’s own lights. Tap a light to switch it warm → natural → cool → off.' : 'Day: sunlight comes in through the windows and openings. Tap a light to switch it.' }}</div>
   </div>
 </template>
@@ -228,6 +266,7 @@ watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value], b
 .seg button { border: 0; background: none; color: var(--ink); padding: 0 12px; min-height: 36px; cursor: pointer; font: 600 13px Inter, sans-serif; }
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .note { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); background: rgba(20, 18, 16, .8); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; z-index: 2; }
+.watts { position: absolute; top: 12px; right: 12px; background: rgba(20, 18, 16, .7); color: #f1ece4; padding: 4px 10px; border-radius: 8px; font-size: 12px; z-index: 2; }
 .msg { position: absolute; inset: auto 0 0 0; padding: 8px; color: #333; font-size: 12px; text-align: center; pointer-events: none; background: rgba(255, 255, 255, .55); }
 .v3.night .msg { color: #ddd; background: rgba(0, 0, 0, .4); }
 </style>
