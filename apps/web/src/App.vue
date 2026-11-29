@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
-import { addLevel, addObject, addRoom, moveObject, redrawRoom, removeLevel, removeRoom, UNITS, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
+import { addLevel, addObject, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
 import { useStore } from './lib/store';
 import { registry } from './lib/defs';
 import PlanView from './components/PlanView.vue';
@@ -76,6 +76,16 @@ function place(at: Pt) {
   placing.value = null; mode.value = 'select'; selObj.value = id; tab.value = 'items';
 }
 function moveItem(id: string, at: Pt) { st.edit((p) => moveObject(p, id, at)); selObj.value = id; }
+/* the selected item's quick actions, on the plan itself */
+const selItem = computed(() => st.home?.objects.find((o) => o.id === selObj.value) ?? null);
+const rotations = computed(() => { const o = selItem.value; if (!o) return []; const id = o.def.split('@')[0]!; return registry.has(id) ? registry.get(id).mount?.rotations ?? [0] : []; });
+function rotateSel() {
+  const o = selItem.value, rs = rotations.value;
+  if (!o || rs.length < 2) return;
+  const next = rs[(rs.indexOf(o.rot) + 1) % rs.length] as PlacedObject['rot'];
+  st.edit((p) => updateObject(p, o.id, registry, { rot: next }));
+}
+function removeSel() { const o = selItem.value; if (o) { st.edit((p) => removeObject(p, o.id)); selObj.value = null; } }
 function cancelMode() { mode.value = 'select'; placing.value = null; drawing.value = null; }
 function openRoom(id: string) { st.select(st.homeId, st.levelId, id); st.view = 'plan'; }
 function onKey(e: KeyboardEvent) {
@@ -137,6 +147,13 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
             </template>
             <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
             <View3D v-else />
+            <div v-if="st.view === 'plan' && mode === 'select' && selItem" class="itembar">
+              <b>{{ selItem.name }}</b>
+              <button v-if="rotations.length > 1" class="btn" @click="rotateSel">⟳ Rotate</button>
+              <button class="btn" @click="tab = 'items'">Details</button>
+              <button class="btn warn" @click="removeSel">Remove</button>
+              <button class="btn" aria-label="Done" @click="selObj = null">Done</button>
+            </div>
             <div v-if="mode !== 'select'" class="modebar"><b>{{ mode === 'place' ? 'Placing an item' : drawing ? `Drawing ${drawing.name}` : 'Redrawing the outline' }}</b><button class="btn" @click="cancelMode">Cancel</button></div>
           </div>
           <div v-if="st.room && st.view === 'plan'" class="acts">
@@ -190,6 +207,8 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .views button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .fig { position: relative; height: min(64vh, 560px); min-height: 320px; }
 .modebar { position: absolute; left: 8px; bottom: 44px; display: flex; gap: 8px; align-items: center; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
+.itembar { position: absolute; left: 8px; bottom: 8px; z-index: 3; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; max-width: calc(100% - 16px); }
+.itembar b { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 8px 0; }
 .tabs button { border: 0; background: none; color: var(--mut); padding: 8px 10px; cursor: pointer; font: 600 14px Inter, sans-serif; border-bottom: 2px solid transparent; }

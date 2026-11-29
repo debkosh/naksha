@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { ceilingOf, formatLength, removeObject, setReading, targetKey, unitDir, updateObject, validate, type ParamDef, type ParamValue, type PlacedObject } from '@debkosh/naksha-core';
 import { useStore } from '../lib/store';
 import { catalogue, registry } from '../lib/defs';
@@ -13,6 +13,8 @@ const u = computed(() => st.unit);
 
 const items = computed(() => st.solved?.v.objects ?? []);
 const sel = computed(() => items.value.find((o) => o.id === props.selObj) ?? null);
+const cardEl = ref<HTMLElement>();
+watch(() => props.selObj, async (id) => { if (!id) return; await nextTick(); cardEl.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 const def = computed(() => { const o = sel.value; if (!o) return null; const id = o.def.split('@')[0]!; return registry.has(id) ? registry.get(id) : null; });
 const walls = computed(() => (st.solved?.v.walls ?? []).map((w, i, a) => ({ w, name: `${cornerOf(i)}–${cornerOf((i + 1) % a.length)}` })));
 const problems = computed(() => (sel.value && def.value ? validate(def.value, sel.value.params, { ceilingMm: ceilingOf(st.home!, sel.value.parent) }) : []));
@@ -80,7 +82,7 @@ const fmt = (mm: number) => formatLength(mm, u.value, { suffix: u.value !== 'fti
     <ul class="list">
       <li v-for="o in items" :key="o.id" :class="{ on: o.id === selObj, bad: st.findings.some((f) => !f.ok && (f.subject === o.id || f.other === o.id)) }" @click="emit('obj', o.id === selObj ? null : o.id)">{{ o.name }}</li>
     </ul>
-    <div v-if="sel" class="card">
+    <div v-if="sel" ref="cardEl" class="card">
       <div class="row">
         <input class="name" :value="sel.name" aria-label="Name" @change="rename(($event.target as HTMLInputElement).value)" />
         <button v-if="(def?.mount?.rotations.length ?? 0) > 1" class="x" title="Rotate" aria-label="Rotate" @click="rotate">⟳</button>

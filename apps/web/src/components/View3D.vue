@@ -2,9 +2,9 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { WorldShape } from '@debkosh/naksha-core';
 import { useStore } from '../lib/store';
 import { placeLevel, placeRoom, type PlacedRoom } from '../lib/level';
+import { buildItem } from '../lib/models';
 
 /*
  * 3D from the same model: walls extruded to each room's ceiling with gaps for doors,
@@ -21,9 +21,6 @@ const M = 0.001; // mm → m
 
 const wallMat = new THREE.MeshStandardMaterial({ color: 0xf2eee7, roughness: 0.9 });
 const floorMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c6, roughness: 0.6, side: THREE.DoubleSide });
-const furnMat = new THREE.MeshStandardMaterial({ color: 0x9a7b5a, roughness: 0.7 });
-const fixMat = new THREE.MeshStandardMaterial({ color: 0xcfcac2, roughness: 0.5 });
-const lightMat = new THREE.MeshStandardMaterial({ color: 0xfff3dc, emissive: 0xffcf8a, emissiveIntensity: 0.8 });
 const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfd8e6, transparent: true, opacity: 0.25 });
 
 function slab(a: { x: number; y: number }, b: { x: number; y: number }, z0: number, z1: number, thick: number, out: { x: number; y: number }, mat: THREE.Material) {
@@ -53,44 +50,15 @@ function addRoom(r: PlacedRoom) {
       else slab(p.a, p.b, top, H, T, out, wallMat); // doors and openings: wall above
     }
   }
-  for (const o of r.objects) addItem(o);
+  for (const o of r.objects) addItem(o, H);
 }
 
-function addItem(o: PlacedRoom['objects'][number]) {
-  const h = Math.max(o.heightMm, 10), z = o.elevMm;
-  const fan = o.symbol === 'fan', light = o.tags.includes('light') && !o.tags.includes('pendant');
-  const mat = o.tags.includes('furniture') ? furnMat : light || o.tags.includes('pendant') ? lightMat : fixMat;
-  const mesh = shapeMesh(o.foot, h, mat);
-  if (!mesh) return;
-  mesh.position.y = (z + h / 2) * M;
-  content.add(mesh);
-  if (fan) {
-    const blades = new THREE.Group();
-    for (let i = 0; i < 3; i++) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.008, 0.1), fixMat);
-      b.position.x = 0.32;
-      const arm = new THREE.Group(); arm.add(b); arm.rotation.y = (i * Math.PI * 2) / 3; blades.add(arm);
-    }
-    blades.position.set(o.centre.x * M, z * M, o.centre.y * M);
-    content.add(blades);
-    spinners.push(blades);
-  }
-}
-
-function shapeMesh(s: WorldShape, h: number, mat: THREE.Material): THREE.Mesh | null {
-  if (s.kind === 'circle') {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(s.r * M, s.r * M, h * M, 32), mat);
-    m.position.set(s.c.x * M, 0, s.c.y * M);
-    return m;
-  }
-  if (s.kind === 'poly') {
-    const shape = new THREE.Shape(s.pts.map((p) => new THREE.Vector2(p.x * M, -p.y * M)));
-    const g = new THREE.ExtrudeGeometry(shape, { depth: h * M, bevelEnabled: false });
-    g.rotateX(-Math.PI / 2);
-    g.translate(0, -h * M / 2, 0);
-    return new THREE.Mesh(g, mat);
-  }
-  return null;
+function addItem(o: PlacedRoom['objects'][number], ceilingMm: number) {
+  const g = buildItem(o, ceilingMm, spinners);
+  g.position.x = o.centre.x * M;
+  g.position.z = o.centre.y * M;
+  g.rotation.y = (-o.rot * Math.PI) / 180;
+  content.add(g);
 }
 
 function build() {
@@ -106,8 +74,10 @@ function build() {
     if (!box.isEmpty()) {
       const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
       controls.target.set(c.x, 1.2, c.z);
-      const d = Math.max(sz.x, sz.z) * 1.1 + 2;
-      camera.position.set(c.x + d * 0.6, d * 0.8, c.z + d * 0.8);
+      // look down into the room at a steep angle, so walls don't hide what's inside
+      const d = Math.max(sz.x, sz.z);
+      controls.target.set(c.x, 0.6, c.z);
+      camera.position.set(c.x + d * 0.15, d * 0.95 + 1.5, c.z + d * 0.45);
     }
   }
   scene.add(content);
@@ -145,7 +115,7 @@ watch(() => [st.version, st.room?.id, st.level?.id, whole.value], build);
 <template>
   <div ref="host" class="v3">
     <div class="tb"><button class="btn" :aria-pressed="whole" @click="whole = !whole">{{ whole ? 'Whole floor' : 'This room' }}</button></div>
-    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : 'Drag to orbit, pinch or scroll to zoom. Items show as boxes until their 3D models are built.' }}</div>
+    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : 'Drag to orbit, pinch or scroll to zoom. Fans spin; tap the floor plan to edit.' }}</div>
   </div>
 </template>
 

@@ -1,4 +1,4 @@
-import { ceilingOf, layout, pose, rotate, roomView, solve, toWorld, type Project, type Pt, type Room, type WorldShape } from '@debkosh/naksha-core';
+import { ceilingOf, layout, pose, rotate, roomView, solve, toWorld, type Project, type Pt, type Room, type Shape, type WorldShape } from '@debkosh/naksha-core';
 
 /* A floor's rooms in floor coordinates: each room's layout, rotated and moved by its place. */
 
@@ -6,7 +6,7 @@ export interface PlacedRoom {
   room: Room;
   outline: Pt[];
   walls: { a: Pt; b: Pt; inward: Pt; pieces: { a: Pt; b: Pt; kind: string; top?: number; sill?: number }[] }[];
-  objects: { name: string; foot: WorldShape; tags: string[]; heightMm: number; elevMm: number; symbol?: string; rot: number; centre: Pt }[];
+  objects: { id: string; name: string; def: string; params: Record<string, unknown>; local: Shape; zones: Record<string, Shape>; foot: WorldShape; tags: string[]; heightMm: number; elevMm: number; symbol?: string; rot: number; centre: Pt }[];
   ceilingMm: number;
   areaM2: number;
   bounds: { x0: number; y0: number; x1: number; y1: number };
@@ -38,7 +38,7 @@ export function placeRoom(p: Project, room: Room): PlacedRoom {
     const ps = pose(o, v, L);
     if (!ps) return [];
     const world = { centre: T(ps.centre), rot: ps.rot + room.place.rot };
-    return [{ name: o.name, foot: toWorld(o.snapshot.footprint, world), tags: o.snapshot.tags, heightMm: o.snapshot.heightMm, elevMm: o.snapshot.elevMm, ...(o.snapshot.symbol ? { symbol: o.snapshot.symbol } : {}), rot: world.rot, centre: world.centre }];
+    return [{ id: o.id, name: o.name, def: o.def.split('@')[0]!, params: o.params, local: o.snapshot.footprint, zones: o.snapshot.zones, foot: toWorld(o.snapshot.footprint, world), tags: o.snapshot.tags, heightMm: o.snapshot.heightMm, elevMm: o.snapshot.elevMm, ...(o.snapshot.symbol ? { symbol: o.snapshot.symbol } : {}), rot: world.rot, centre: world.centre }];
   });
   const xs = outline.map((q) => q.x), ys = outline.map((q) => q.y);
   return {
