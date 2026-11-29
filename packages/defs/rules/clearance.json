@@ -1,0 +1,12 @@
+[
+  {
+    "id": "pendant-support-vs-fan",
+    "kind": "clearance",
+    "name": "Pendant supports clear of fan",
+    "subject": { "tag": "pendant", "zone": "supports" },
+    "other": { "tag": "fan", "zone": "sweep" },
+    "minMm": 150,
+    "source": "Room Sketch prototype, dining layout (2026-11-29)",
+    "message": "{subject}: a support is {gap} mm outside the sweep of {other}; it needs {min} mm."
+  }
+]

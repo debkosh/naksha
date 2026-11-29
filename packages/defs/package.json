@@ -1,0 +1,27 @@
+{
+  "name": "@debkosh/naksha-defs",
+  "version": "0.0.1",
+  "description": "Built-in item definitions, presets and clearance rules for naksha.",
+  "license": "CC0-1.0",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./samples/*": "./samples/*"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "defs",
+    "rules",
+    "samples"
+  ],
+  "scripts": {
+    "build": "node -e \"0\"",
+    "typecheck": "node -e \"0\""
+  }
+}

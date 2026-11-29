@@ -1,0 +1,10 @@
+{
+  "name": "@debkosh/naksha-web",
+  "version": "0.0.1",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview", "typecheck": "node -e \"0\"" },
+  "dependencies": { "@debkosh/naksha-core": "workspace:*", "@debkosh/naksha-defs": "workspace:*", "vue": "^3.5.13" },
+  "devDependencies": { "@vitejs/plugin-vue": "^5.2.1", "vite": "^6.0.7" }
+}

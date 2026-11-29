@@ -1,0 +1,43 @@
+{
+  "id": "fan.ceiling",
+  "version": 1,
+  "name": "Ceiling fan",
+  "category": "fixture",
+  "tags": ["fan", "ceiling"],
+  "params": {
+    "sweep": { "type": "length", "default": 1200, "min": 600, "max": 1400, "step": 50, "label": "Sweep" },
+    "blades": { "type": "int", "default": 3, "min": 2, "max": 6, "label": "Blades" },
+    "canopyR": { "type": "length", "default": 70, "min": 40, "max": 120, "label": "Canopy radius" },
+    "motorR": { "type": "length", "default": 100, "min": 60, "max": 160, "label": "Motor radius" },
+    "motorH": { "type": "length", "default": 80, "min": 40, "max": 200, "label": "Motor height" },
+    "downrod": { "type": "length", "default": 300, "min": 0, "max": 1200, "step": 10, "label": "Downrod length" }
+  },
+  "derived": {
+    "bladeLen": "sweep / 2 - motorR",
+    "bladeZ": "room.ceiling - downrod - motorH"
+  },
+  "constraints": [
+    { "expr": "bladeLen - 150", "message": "Blades are shorter than 150 mm: the motor is too big for this sweep." },
+    { "expr": "bladeZ - 2100", "message": "Blades hang below 2.1 m. Use a shorter downrod." }
+  ],
+  "mount": { "surface": "ceiling", "anchor": "centre", "rotations": [0] },
+  "plan": { "footprint": { "circle": { "r": "canopyR" } }, "symbol": "fan" },
+  "zones": {
+    "sweep": { "circle": { "r": "sweep / 2" } },
+    "keepout": { "circle": { "r": "sweep / 2 + 150" } }
+  },
+  "body": { "height": "downrod + motorH", "elev": "room.ceiling - downrod - motorH" },
+  "model": { "generator": "fan" },
+  "animations": [{ "part": "blades", "kind": "spin", "when": "on", "rate": "speed * 60" }],
+  "states": {
+    "on": { "type": "bool", "default": false },
+    "speed": { "type": "int", "default": 3, "min": 1, "max": 5 }
+  },
+  "presets": {
+    "600": { "label": "600 mm", "params": { "sweep": 600 } },
+    "900": { "label": "900 mm", "params": { "sweep": 900 } },
+    "1050": { "label": "1050 mm", "params": { "sweep": 1050 } },
+    "1200": { "label": "1200 mm", "params": { "sweep": 1200 } },
+    "1400": { "label": "1400 mm", "params": { "sweep": 1400 } }
+  }
+}

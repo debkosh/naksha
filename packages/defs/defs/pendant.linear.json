@@ -1,0 +1,118 @@
+{
+  "id": "pendant.linear",
+  "version": 1,
+  "name": "Linear pendant",
+  "extends": "pendant.base",
+  "category": "fixture",
+  "tags": [
+    "linear"
+  ],
+  "params": {
+    "length": {
+      "type": "length",
+      "default": 1050,
+      "min": 600,
+      "max": 2400,
+      "step": 50,
+      "label": "Length"
+    },
+    "width": {
+      "type": "length",
+      "default": 80,
+      "min": 30,
+      "max": 300,
+      "label": "Width"
+    },
+    "bodyH": {
+      "type": "length",
+      "default": 60,
+      "min": 20,
+      "max": 200,
+      "label": "Body height"
+    },
+    "supportGap": {
+      "type": "length",
+      "default": 550,
+      "min": 200,
+      "max": 2200,
+      "step": 10,
+      "label": "Gap between supports"
+    },
+    "profile": {
+      "type": "enum",
+      "default": "shadow-gap",
+      "options": [
+        "shadow-gap",
+        "flat",
+        "slot"
+      ],
+      "label": "Profile"
+    },
+    "finish": {
+      "type": "enum",
+      "default": "walnut",
+      "options": [
+        "walnut",
+        "light-oak",
+        "matte-black",
+        "white"
+      ],
+      "label": "Finish"
+    }
+  },
+  "derived": {
+    "inset": "(length - supportGap) / 2"
+  },
+  "constraints": [
+    {
+      "expr": "inset - 80",
+      "message": "Supports must sit at least 80 mm in from each end."
+    }
+  ],
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "length",
+        "d": "width"
+      }
+    },
+    "symbol": "pendant.linear"
+  },
+  "model": {
+    "generator": "pendant.linear"
+  },
+  "presets": {
+    "floating-block": {
+      "label": "Floating block 80 × 60",
+      "params": {
+        "width": 80,
+        "bodyH": 60,
+        "profile": "shadow-gap"
+      }
+    },
+    "wide-slab": {
+      "label": "Wide slab 120 × 45",
+      "params": {
+        "width": 120,
+        "bodyH": 45,
+        "profile": "flat"
+      }
+    },
+    "square-block": {
+      "label": "Square block 80 × 80",
+      "params": {
+        "width": 80,
+        "bodyH": 80,
+        "profile": "slot"
+      }
+    },
+    "tall-fin": {
+      "label": "Tall fin 45 × 90",
+      "params": {
+        "width": 45,
+        "bodyH": 90,
+        "profile": "slot"
+      }
+    }
+  }
+}

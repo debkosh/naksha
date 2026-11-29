@@ -1,0 +1,26 @@
+{
+  "id": "pendant.base",
+  "version": 1,
+  "name": "Pendant",
+  "abstract": true,
+  "category": "fixture",
+  "tags": ["pendant", "ceiling", "light"],
+  "params": {
+    "supportGap": { "type": "length", "default": 550, "min": 0, "max": 2000, "step": 10, "label": "Gap between supports" },
+    "bottom": { "type": "length", "default": 1600, "min": 1200, "max": 2600, "step": 10, "label": "Bottom above floor" },
+    "bodyH": { "type": "length", "default": 60, "min": 10, "max": 400, "label": "Body height" }
+  },
+  "derived": {
+    "rodLen": "room.ceiling - bottom - bodyH"
+  },
+  "constraints": [
+    { "expr": "rodLen", "message": "The pendant's top is above the ceiling. Lower the bottom height." }
+  ],
+  "mount": { "surface": "ceiling", "anchor": "centre", "rotations": [0, 90] },
+  "zones": {
+    "supports": { "points": [{ "x": "-supportGap / 2", "y": 0 }, { "x": "supportGap / 2", "y": 0 }] }
+  },
+  "body": { "height": "bodyH", "elev": "bottom" },
+  "states": { "on": { "type": "bool", "default": false } },
+  "animations": [{ "part": "diffuser", "kind": "glow", "when": "on" }]
+}

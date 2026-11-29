@@ -1,0 +1,11 @@
+{
+  "id": "point.ceiling",
+  "version": 1,
+  "name": "Ceiling point",
+  "category": "fixture",
+  "tags": ["point", "ceiling"],
+  "params": {},
+  "mount": { "surface": "ceiling", "anchor": "centre", "rotations": [0] },
+  "plan": { "footprint": { "circle": { "r": 20 } }, "symbol": "point" },
+  "body": { "height": 0, "elev": "room.ceiling" }
+}

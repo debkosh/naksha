@@ -1,0 +1,15 @@
+{
+  "name": "@debkosh/naksha-defcheck",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Checks item definitions at every preset and range limit and draws each in 2D.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": { "naksha-defcheck": "./dist/cli.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/cli.js"
+  },
+  "dependencies": { "@debkosh/naksha-core": "workspace:*", "@debkosh/naksha-defs": "workspace:*" }
+}
