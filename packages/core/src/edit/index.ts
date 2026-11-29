@@ -201,16 +201,21 @@ export function addObject(p: Project, room: Id, defs: Registry, ref: string, at:
   if ((d.mount?.anchor ?? 'centre') === 'edge') for (const a of o.anchors) if (a.estMm < 150) a.estMm = 0;
   // wall-mounted items (a TV), and floor items that stand against a wall (a sofa) when
   // dropped within 60 cm of one, turn their back to the nearest wall and sit flush
-  const nearWall = d.mount?.against === 'wall' && Math.abs(o.anchors[0].estMm) < 600;
-  if ((d.mount?.surface === 'wall' || nearWall) && opts.rot === undefined) {
+  // LED strips: wall-mounted, but only pulled onto a wall when dropped within 60 cm of one
+  const strip = d.tags.includes('strip');
+  const nearWall = (d.mount?.against === 'wall' || strip) && Math.abs(o.anchors[0].estMm) < 600;
+  if (((d.mount?.surface === 'wall' && !strip) || nearWall) && opts.rot === undefined) {
     const v = roomView(p, room), L = layout(v, solve(v, p.settings.toleranceMm));
     const w = L.byId.get(o.anchors[0].wall);
     if (w) {
       const r = Math.round((Math.atan2(-w.inward.x, w.inward.y) * 180) / Math.PI);
-      o.rot = ((((r % 360) + 360) % 360) / 90 | 0) * 90 as PlacedObject['rot'];
+      let rot = ((((r % 360) + 360) % 360) / 90 | 0) * 90;
+      if (d.mount?.rotations && !d.mount.rotations.includes(rot)) rot %= 180; // a strip only runs one of two ways
+      o.rot = rot as PlacedObject['rot'];
       const ref = d.mount?.anchor ?? 'centre';
       anchorAt(p, o, at, ref);
       if (ref === 'edge') o.anchors[0].estMm = 0;
+      else if (strip) o.anchors[0].estMm = 50; // cove position: 5 cm in from the wall
     }
   }
   return o;

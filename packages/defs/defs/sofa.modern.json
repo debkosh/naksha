@@ -3,35 +3,177 @@
   "version": 1,
   "name": "Sofa",
   "category": "furniture",
-  "tags": ["furniture", "sofa", "seat"],
+  "tags": [
+    "furniture",
+    "sofa",
+    "seat"
+  ],
   "params": {
-    "seats": { "type": "int", "default": 3, "min": 1, "max": 4, "label": "Seats" },
-    "width": { "type": "length", "default": 1829, "min": 600, "max": 3200, "label": "Width, out to out" },
-    "depth": { "type": "length", "default": 813, "min": 600, "max": 1200, "label": "Depth" },
-    "height": { "type": "length", "default": 889, "min": 600, "max": 1200, "label": "Height" },
-    "seatH": { "type": "length", "default": 457, "min": 300, "max": 600, "label": "Seat height" },
-    "seatDepth": { "type": "length", "default": 559, "min": 400, "max": 800, "label": "Seat depth" },
-    "armW": { "type": "length", "default": 150, "min": 60, "max": 300, "label": "Arm width" },
-    "armH": { "type": "length", "default": 610, "min": 400, "max": 900, "label": "Arm height" },
-    "legH": { "type": "length", "default": 110, "min": 0, "max": 250, "label": "Leg height" },
-    "color": { "type": "color", "default": "#d9ccb6", "label": "Fabric" },
-    "legColor": { "type": "color", "default": "#3a2a1e", "label": "Legs" }
+    "seats": {
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 4,
+      "label": "Seats"
+    },
+    "width": {
+      "type": "length",
+      "default": 1829,
+      "min": 600,
+      "max": 3200,
+      "label": "Width, out to out"
+    },
+    "depth": {
+      "type": "length",
+      "default": 813,
+      "min": 600,
+      "max": 1200,
+      "label": "Depth"
+    },
+    "height": {
+      "type": "length",
+      "default": 889,
+      "min": 600,
+      "max": 1200,
+      "label": "Height"
+    },
+    "seatH": {
+      "type": "length",
+      "default": 457,
+      "min": 300,
+      "max": 600,
+      "label": "Seat height"
+    },
+    "seatDepth": {
+      "type": "length",
+      "default": 559,
+      "min": 400,
+      "max": 800,
+      "label": "Seat depth"
+    },
+    "armW": {
+      "type": "length",
+      "default": 150,
+      "min": 60,
+      "max": 300,
+      "label": "Arm width"
+    },
+    "armH": {
+      "type": "length",
+      "default": 610,
+      "min": 400,
+      "max": 900,
+      "label": "Arm height"
+    },
+    "legH": {
+      "type": "length",
+      "default": 110,
+      "min": 0,
+      "max": 250,
+      "label": "Leg height"
+    },
+    "color": {
+      "type": "color",
+      "default": "#2f6f73",
+      "label": "Fabric"
+    },
+    "legColor": {
+      "type": "color",
+      "default": "#3a2a1e",
+      "label": "Legs"
+    }
   },
   "constraints": [
-    { "expr": "width - 2 * armW - seats * 300", "message": "Too narrow for that many seats." },
-    { "expr": "depth - seatDepth - 100", "message": "The seat is deeper than the sofa leaves room for." },
-    { "expr": "height - seatH - 150", "message": "The back must rise above the seat." }
+    {
+      "expr": "width - 2 * armW - seats * 300",
+      "message": "Too narrow for that many seats."
+    },
+    {
+      "expr": "depth - seatDepth - 100",
+      "message": "The seat is deeper than the sofa leaves room for."
+    },
+    {
+      "expr": "height - seatH - 150",
+      "message": "The back must rise above the seat."
+    }
   ],
-  "mount": { "surface": "floor", "anchor": "edge", "rotations": [0, 90, 180, 270], "against": "wall" },
-  "plan": { "footprint": { "rect": { "w": "width", "d": "depth" } }, "symbol": "sofa" },
-  "zones": { "body": { "rect": { "w": "width", "d": "depth" } } },
-  "body": { "height": "height", "elev": 0 },
+  "mount": {
+    "surface": "floor",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "against": "wall"
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    },
+    "symbol": "sofa"
+  },
+  "zones": {
+    "body": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    }
+  },
+  "body": {
+    "height": "height",
+    "elev": 0
+  },
   "presets": {
-    "3-seater": { "label": "Sofa, 3 seater", "params": { "seats": 3, "width": 1829 } },
-    "2-seater": { "label": "Sofa, 2 seater", "params": { "seats": 2, "width": 1397 } },
-    "1-seater": { "label": "Armchair, 1 seater", "params": { "seats": 1, "width": 864 } },
-    "beige": { "label": "Sofa, beige", "params": { "color": "#d9ccb6" } },
-    "grey": { "label": "Sofa, grey", "params": { "color": "#9ea3a8" } },
-    "dark-grey": { "label": "Sofa, dark grey", "params": { "color": "#4f555c" } }
+    "3-seater": {
+      "label": "Sofa, 3 seater",
+      "params": {
+        "seats": 3,
+        "width": 1829
+      }
+    },
+    "2-seater": {
+      "label": "Sofa, 2 seater",
+      "params": {
+        "seats": 2,
+        "width": 1397
+      }
+    },
+    "1-seater": {
+      "label": "Armchair, 1 seater",
+      "params": {
+        "seats": 1,
+        "width": 864
+      }
+    },
+    "beige": {
+      "label": "Sofa, beige",
+      "params": {
+        "color": "#d9ccb6"
+      }
+    },
+    "grey": {
+      "label": "Sofa, grey",
+      "params": {
+        "color": "#9ea3a8"
+      }
+    },
+    "dark-grey": {
+      "label": "Sofa, dark grey",
+      "params": {
+        "color": "#4f555c"
+      }
+    },
+    "teal": {
+      "label": "Sofa, teal",
+      "params": {
+        "color": "#2f6f73"
+      }
+    }
   }
 }

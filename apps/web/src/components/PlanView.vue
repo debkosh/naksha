@@ -105,18 +105,37 @@ function move(e: PointerEvent) {
     const p = toRoom(e);
     if (!gesture.moved && Math.hypot(p.x - gesture.start.x, p.y - gesture.start.y) < 8 * upx.value) return;
     gesture.moved = true;
-    dragAt.value = { id: gesture.obj!, at: snap({ x: p.x + gesture.offset!.x, y: p.y + gesture.offset!.y }) };
+    dragAt.value = { id: gesture.obj!, at: snap({ x: p.x + gesture.offset!.x, y: p.y + gesture.offset!.y }, gesture.obj) };
   }
 }
 
 /** Snap a dragged centre to the room's centre lines, thirds and quarters, and to 10 mm. */
-function snap(p: Pt): Pt {
+function snap(p: Pt, id?: string): Pt {
   const b = model.value?.bounds;
   if (!b) return p;
-  const tol = 10 * upx.value;
   const lines = (a: number, c: number) => [1 / 2, 1 / 3, 2 / 3, 1 / 4, 3 / 4].map((f) => a + (c - a) * f);
-  const pick = (v: number, ls: number[]) => { const h = ls.find((l) => Math.abs(l - v) < tol); return h ?? Math.round(v / 10) * 10; };
-  return { x: pick(p.x, lines(b.x0, b.x1)), y: pick(p.y, lines(b.y0, b.y1)) };
+  const xs = lines(b.x0, b.x1), ys = lines(b.y0, b.y1);
+  let tol = 10 * upx.value;
+  const me = model.value?.objects.find((x) => x.o.id === id);
+  if (me?.o.snapshot.tags.includes('strip')) {
+    // LED strips pull hard onto the cove line 5 cm in from each wall, and onto furniture edges
+    tol = 40 * upx.value;
+    xs.length = 0; ys.length = 0;
+    for (const w of model.value!.walls) {
+      if (Math.abs(w.a.y - w.b.y) < 1) ys.push(w.a.y + w.inward.y * 50);
+      else if (Math.abs(w.a.x - w.b.x) < 1) xs.push(w.a.x + w.inward.x * 50);
+    }
+    for (const d of model.value!.objects) {
+      if (d.o.id === id || d.foot.kind !== 'poly' || !d.o.snapshot.tags.includes('furniture')) continue;
+      for (const q of d.foot.pts) { xs.push(q.x); ys.push(q.y); }
+    }
+  }
+  const pick = (v: number, ls: number[]) => {
+    let best: number | null = null;
+    for (const l of ls) if (Math.abs(l - v) < tol && (best === null || Math.abs(l - v) < Math.abs(best - v))) best = l;
+    return best ?? Math.round(v / 10) * 10;
+  };
+  return { x: pick(p.x, xs), y: pick(p.y, ys) };
 }
 
 function up(e: PointerEvent) {

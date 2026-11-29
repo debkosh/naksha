@@ -160,18 +160,29 @@ function bounce(rooms: PlacedRoom[]) {
 }
 
 /* camera: from above (the default), or inside the room at eye level from a corner */
-let corner = 0;
+let corner = 0, shown: PlacedRoom[] = [];
 function frame(inside: boolean) {
   const box = new THREE.Box3().setFromObject(content);
   if (box.isEmpty()) return;
   const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), d = Math.max(sz.x, sz.z);
   if (!inside) { controls.target.set(c.x, 0.6, c.z); camera.position.set(c.x + d * 0.15, d * 0.95 + 1.5, c.z + d * 0.45); return; }
-  // four corners, 40 cm in from the walls' outer box; each press moves to the next
-  const pts = [[box.min.x, box.min.z], [box.max.x, box.min.z], [box.max.x, box.max.z], [box.min.x, box.max.z]] as const;
-  const [x, z] = pts[corner++ % 4]!;
-  const ix = x + Math.sign(c.x - x) * 0.6, iz = z + Math.sign(c.z - z) * 0.6;
-  camera.position.set(ix, 1.5, iz);
-  controls.target.set(c.x, 1.2, c.z);
+  // the room's own inside corners (not its bounding box, which can sit inside a wall in an
+  // L-shaped room), 60 cm into the room along both walls; each press moves to the next
+  const spots: { x: number; y: number; tx: number; ty: number }[] = [];
+  for (const r of shown) {
+    const n = r.walls.length, cx = r.outline.reduce((a, q) => a + q.x, 0) / n, cy = r.outline.reduce((a, q) => a + q.y, 0) / n;
+    r.walls.forEach((w, i) => {
+      const pw = r.walls[(i - 1 + n) % n]!, dIn = { x: (w.b.x - w.a.x), y: (w.b.y - w.a.y) }, l = Math.hypot(dIn.x, dIn.y) || 1;
+      // an inside corner: this wall heads away from the previous one's room side
+      if ((dIn.x / l) * pw.inward.x + (dIn.y / l) * pw.inward.y < 0.5) return;
+      const x = w.a.x + (w.inward.x + pw.inward.x) * 600, y = w.a.y + (w.inward.y + pw.inward.y) * 600;
+      spots.push({ x, y, tx: cx, ty: cy });
+    });
+  }
+  const s = spots[corner++ % Math.max(spots.length, 1)];
+  if (!s) return;
+  camera.position.set(s.x * M, 1.5, s.y * M);
+  controls.target.set(s.tx * M, 1.2, s.ty * M);
 }
 
 function build() {
@@ -190,6 +201,7 @@ function build() {
   const h = st.home;
   if (h) {
     const rooms = whole.value && st.level ? placeLevel(h, st.level.id) : st.room ? [placeRoom(h, { ...st.room, place: { x: 0, y: 0, rot: 0 } })] : [];
+    shown = rooms;
     rooms.forEach(addRoom);
     if (isNight) bounce(rooms);
     const box = new THREE.Box3().setFromObject(content);

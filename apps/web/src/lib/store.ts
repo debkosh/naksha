@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, toRaw, watch } from 'vue';
-import { canonicalJSON, check, importRoomSketch, unfoldNooks, layout, newHome, roomView, solve, type Id, type Project, type RSFile, type Unit } from '@debkosh/naksha-core';
+import { canonicalJSON, check, importRoomSketch, sampleHome, unfoldNooks, layout, newHome, roomView, solve, type Id, type Project, type RSFile, type Unit } from '@debkosh/naksha-core';
 import { deleteHome, getKV, loadHomes, persist, saveHome, setKV } from './db';
 import { registry, rules } from './defs';
 import { loadConfig, syncHomes, type SyncConfig } from './sync';
@@ -115,7 +115,7 @@ export const useStore = defineStore('naksha', () => {
     scheduleSync();
   }
   function importSample() {
-    const p = importRoomSketch(sample as RSFile, registry, { projectName: 'Sample home' });
+    const p = sampleHome(sample as RSFile, registry);
     addHome(p);
   }
 
@@ -178,7 +178,7 @@ export const useStore = defineStore('naksha', () => {
     // nooks used to be wall pieces; they are outline walls now
     for (const h of homes.value) if (unfoldNooks(h)) await saveHome(clone(h));
     if (!homes.value.length) {
-      const p = importRoomSketch(sample as RSFile, registry, { projectName: 'Sample home' });
+      const p = sampleHome(sample as RSFile, registry);
       homes.value = [p];
       await saveHome(clone(p));
       await setKV('seeded', { id: p.id, sig: canonicalJSON(p) });
