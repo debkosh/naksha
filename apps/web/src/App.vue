@@ -205,7 +205,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
               <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
             </template>
             <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
-            <View3D v-else :sel-obj="selObj" @select="(id) => { selObj = id; if (id) tab = 'items'; }" />
+            <View3D v-else :sel-obj="selObj" @select="(id) => { selObj = id; if (id) tab = 'items'; }" @move="(id, at) => { moveItem(id, at); }" />
             <div v-if="st.view === '3d' && selItem" class="bar3d">
               <b>{{ selItem.name }}</b>
               <button v-if="rotations.length > 1" class="btn" @click="rotateSel">⟳ Rotate</button>

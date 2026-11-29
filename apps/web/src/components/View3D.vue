@@ -17,7 +17,7 @@ import { buildItem } from '../lib/models';
  */
 const st = useStore();
 const props = defineProps<{ selObj: string | null }>();
-const emit = defineEmits<{ select: [id: string | null] }>();
+const emit = defineEmits<{ select: [id: string | null]; move: [id: string, at: { x: number; y: number }] }>();
 const host = ref<HTMLDivElement>();
 const whole = ref(false);
 const night = ref(false);
@@ -48,6 +48,7 @@ function slab(a: { x: number; y: number }, b: { x: number; y: number }, z0: numb
   m.position.set(cx * M, ((z0 + z1) / 2) * M, cy * M);
   m.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
   m.castShadow = shadow; m.receiveShadow = shadow;
+  m.userData.wall = true;
   content.add(m);
 }
 
@@ -87,16 +88,18 @@ function addRoom(r: PlacedRoom) {
       else slab(p.a, p.b, top, H, T, out, wallMat); // doors and openings: wall above
     }
   }
+  placeOf = { ...r.room.place };
   for (const o of r.objects) addItem(o, H);
 }
 
+let placeOf = { x: 0, y: 0, rot: 0 };
 function addItem(o: PlacedRoom['objects'][number], ceilingMm: number) {
   const g = buildItem(o, ceilingMm, spinners, night.value);
   g.position.x = o.centre.x * M;
   g.position.z = o.centre.y * M;
   g.rotation.y = (-o.rot * Math.PI) / 180;
   const isLight = o.tags.includes('light') || o.tags.includes('lamp') || o.tags.includes('pendant');
-  g.userData = { itemId: o.id, isLight };
+  g.userData = { itemId: o.id, isLight, place: placeOf };
   g.traverse((x) => { if (x instanceof THREE.Mesh) { x.castShadow = !isLight; x.receiveShadow = true; } });
   content.add(g);
   if (o.id === props.selObj) content.add(new THREE.BoxHelper(g, 0x1b5fd0)); // the selected item's outline
@@ -220,24 +223,66 @@ function build() {
   scene.add(content);
 }
 
-/* tap a light to cycle it: warm → natural → cool → off → warm */
+/*
+ * Pointer on the canvas. Press on an item and drag: it slides (across the floor, or along the
+ * ceiling for ceiling items) and is saved where you let go. A quick tap selects it, and
+ * switches a light warm → natural → cool → off. Press anywhere else and drag: orbit.
+ */
 let downAt: { x: number; y: number } | null = null;
+let drag: { g: THREE.Object3D; id: string; plane: THREE.Plane; offset: THREE.Vector3; moved: boolean; place: { x: number; y: number; rot: number } } | null = null;
 const ray = new THREE.Raycaster();
-function onDown(e: PointerEvent) { downAt = { x: e.clientX, y: e.clientY }; }
-function onUp(e: PointerEvent) {
-  if (!downAt || !renderer || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) { downAt = null; return; }
-  downAt = null;
-  const r = renderer.domElement.getBoundingClientRect();
+function aim(e: PointerEvent) {
+  const r = renderer!.domElement.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+}
+/** The item a pointer is over (the first thing hit, if it's an item), and where. */
+function itemAt(e: PointerEvent): { g: THREE.Object3D; point: THREE.Vector3 } | null {
+  aim(e);
   for (const hit of ray.intersectObjects(content.children, true)) {
     let o: THREE.Object3D | null = hit.object;
     while (o && !o.userData.itemId) o = o.parent;
-    if (!o) continue;
-    // a light: switch it (and select it); anything else: select it to rotate or resize
-    if (o.userData.isLight) cycle(o.userData.itemId as string);
-    emit('select', o.userData.itemId as string);
+    if (o) return { g: o, point: hit.point };
+    if (hit.object.userData.wall) return null; // a wall is in the way
+  }
+  return null;
+}
+function onDown(e: PointerEvent) {
+  downAt = { x: e.clientX, y: e.clientY };
+  const it = renderer && itemAt(e);
+  if (!it) return;
+  controls.enabled = false; // the press is on an item: drag it, don't orbit
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -it.point.y);
+  drag = { g: it.g, id: it.g.userData.itemId as string, plane, offset: it.g.position.clone().sub(it.point), moved: false, place: it.g.userData.place ?? { x: 0, y: 0, rot: 0 } };
+  renderer!.domElement.setPointerCapture(e.pointerId);
+}
+function onMove(e: PointerEvent) {
+  if (!drag || !downAt) return;
+  if (!drag.moved && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) return;
+  drag.moved = true;
+  aim(e);
+  const p = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(drag.plane, p)) return;
+  drag.g.position.x = p.x + drag.offset.x;
+  drag.g.position.z = p.z + drag.offset.z;
+}
+function onUp(e: PointerEvent) {
+  const d = drag;
+  drag = null;
+  controls.enabled = true;
+  if (d?.moved) {
+    // back from the floor's frame into the room's own, then save
+    const wx = d.g.position.x / M - d.place.x, wy = d.g.position.z / M - d.place.y, a = (-d.place.rot * Math.PI) / 180;
+    emit('move', d.id, { x: Math.round(wx * Math.cos(a) - wy * Math.sin(a)), y: Math.round(wx * Math.sin(a) + wy * Math.cos(a)) });
+    downAt = null;
     return;
   }
+  if (!downAt || !renderer || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) { downAt = null; return; }
+  downAt = null;
+  const it = itemAt(e);
+  if (!it) return;
+  // a light: switch it (and select it); anything else: select it to rotate or resize
+  if (it.g.userData.isLight) cycle(it.g.userData.itemId as string);
+  emit('select', it.g.userData.itemId as string);
 }
 function cycle(id: string) {
   const it = st.home?.objects.find((x) => x.id === id);
@@ -259,7 +304,9 @@ onMounted(() => {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; // keeps sun patches and light pools from blowing out
   el.prepend(renderer.domElement);
-  renderer.domElement.addEventListener('pointerdown', onDown);
+  // capture phase, so a press on an item turns orbiting off before the camera controls see it
+  renderer.domElement.addEventListener('pointerdown', onDown, true);
+  renderer.domElement.addEventListener('pointermove', onMove);
   renderer.domElement.addEventListener('pointerup', onUp);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
@@ -303,7 +350,7 @@ watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value, pr
     </div>
     <div v-if="note" class="note" role="status">{{ note }}</div>
     <div v-if="night && litNote" class="watts">{{ litNote }}</div>
-    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? 'Night: only the room’s own lights. Tap a light to switch it warm → natural → cool → off.' : 'Day: sunlight comes in through the windows and openings. Tap a light to switch it.' }}</div>
+    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? 'Night: only the room’s own lights. Drag an item to move it; tap a light to switch it warm → natural → cool → off.' : 'Day: sunlight comes in through the openings. Drag an item to move it; tap it to select, or to switch a light.' }}</div>
   </div>
 </template>
 
