@@ -34,6 +34,16 @@ describe('sample home', () => {
     expect(at('Foyer pendant').c).toEqual({ x: 610, y: 7861 });
   });
 
+  it('TV unit: the 140 cm Bluewud unit, 59.3 cm overall, flush on the TV wall, with the 55" TV above', () => {
+    const u = at('TV unit'), tv = at('TV');
+    expect(u.o.def).toBe('storage.tvunit@1');
+    expect(u.o.snapshot.footprint).toEqual({ rect: { w: 1400, d: 350 } });
+    expect(u.o.snapshot.heightMm).toBe(593);
+    expect(u.o.anchors.map((a) => a.estMm)).toContain(0);
+    expect(u.c.y + 175).toBe(7000); // back on the TV wall at y = 7000
+    expect(tv.o.snapshot.elevMm).toBe(800);
+  });
+
   it('still solves, and the clearance checks pass', () => {
     expect(solve(v).issues).toEqual([]);
     expect(check(p, rules).filter((f) => !f.ok)).toEqual([]);

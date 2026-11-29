@@ -92,11 +92,13 @@ function furniture(o: Item, g: THREE.Group) {
       break;
     }
     case 'sofa': {
-      const seat = h * 0.5, arm = Math.min(180, w * 0.12), backT = Math.min(200, d * 0.25);
-      box(g, w, seat * 0.6, d, 0, seat * 0.3, 0, MAT.fabric);
-      box(g, w - 2 * arm, seat * 0.4, d - backT, 0, seat * 0.8, -backT / 2, MAT.cushion);
-      box(g, w, h, backT, 0, h / 2, d / 2 - backT / 2, MAT.fabric);
-      for (const sx of [-1, 1]) box(g, arm, h * 0.7, d, sx * (w / 2 - arm / 2), h * 0.35, 0, MAT.fabric);
+      // the upholstered model (arms, a cushion per seat, tufted back), sized to this item; the
+      // generic box's back was at +z, so it's turned round to keep placed sofas facing the same way
+      const inner = new THREE.Group();
+      const seats = Math.max(1, Math.round((w - 300) / 520));
+      sofa({ width: w, depth: d, height: h, seats, seatH: Math.min(457, h * 0.52), seatDepth: d * 0.69, armW: Math.min(150, w * 0.12), armH: h * 0.69, legH: Math.min(110, h * 0.13), color: typeof o.params.color === 'string' && o.params.color ? o.params.color : '#2f6f73' }, inner);
+      inner.rotation.y = Math.PI;
+      g.add(inner);
       break;
     }
     case 'bed': {

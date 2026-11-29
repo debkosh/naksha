@@ -9,7 +9,7 @@ const centre = (h: ReturnType<typeof newHome>, id: string) => { const o = h.obje
 function setup() {
   const h = newHome('H');
   const r = addRoom(h, h.levels[0]!.id, 'R', rectSides(4000, 3000), { measured: true });
-  const sofa = addObject(h, r.id, R, 'furniture.box', { x: 2000, y: 2500 }, { preset: 'sofa-2' });
+  const sofa = addObject(h, r.id, R, 'sofa.modern', { x: 2000, y: 1500 }, { preset: '2-seater' });
   const lamp = addObject(h, r.id, R, 'light.lamp', { x: 3500, y: 2500 }, { preset: 'floor-lamp' });
   setReading(h, { kind: 'offset', id: lamp.id, anchor: 0 }, 400);
   return { h, r, sofa, lamp };
@@ -26,10 +26,10 @@ describe('room snapshots (items only)', () => {
     removeObject(h, lamp.id);
     addObject(h, r.id, R, 'decor.plant', { x: 500, y: 500 }, { preset: 'floor-small' });
     expect(restoreSnapshot(h, snap.id)).toBe(2);
-    expect(h.objects.map((o) => o.name).sort()).toEqual(['Floor lamp', 'Sofa, 2 seat']);
+    expect(h.objects.map((o) => o.name).sort()).toEqual(['Floor lamp', 'Sofa, 2 seater']);
     expect(centre(h, sofa.id)).toEqual(before.sofa);
     expect(centre(h, lamp.id)).toEqual(before.lamp);
-    expect(h.objects.find((o) => o.id === sofa.id)!.params.color).toBe('');
+    expect(h.objects.find((o) => o.id === sofa.id)!.params.color).toBe('#2f6f73');
     expect(h.measurements.filter((m) => m.target.kind === 'offset').map((m) => m.valueMm)).toEqual([400]);
     expect(JSON.stringify(h.walls)).toBe(before.walls);
   });

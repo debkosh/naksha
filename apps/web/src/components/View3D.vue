@@ -16,6 +16,8 @@ import { buildItem } from '../lib/models';
  * warm → natural → cool → off.
  */
 const st = useStore();
+const props = defineProps<{ selObj: string | null }>();
+const emit = defineEmits<{ select: [id: string | null] }>();
 const host = ref<HTMLDivElement>();
 const whole = ref(false);
 const night = ref(false);
@@ -97,6 +99,7 @@ function addItem(o: PlacedRoom['objects'][number], ceilingMm: number) {
   g.userData = { itemId: o.id, isLight };
   g.traverse((x) => { if (x instanceof THREE.Mesh) { x.castShadow = !isLight; x.receiveShadow = true; } });
   content.add(g);
+  if (o.id === props.selObj) content.add(new THREE.BoxHelper(g, 0x1b5fd0)); // the selected item's outline
   if (isLight) {
     // lights are small: give each a bigger, invisible target to tap
     g.updateMatrixWorld(true);
@@ -230,8 +233,9 @@ function onUp(e: PointerEvent) {
     let o: THREE.Object3D | null = hit.object;
     while (o && !o.userData.itemId) o = o.parent;
     if (!o) continue;
-    if (!o.userData.isLight) return; // the first thing hit isn't a light: leave it
-    cycle(o.userData.itemId as string);
+    // a light: switch it (and select it); anything else: select it to rotate or resize
+    if (o.userData.isLight) cycle(o.userData.itemId as string);
+    emit('select', o.userData.itemId as string);
     return;
   }
 }
@@ -281,7 +285,7 @@ onMounted(() => {
   raf = requestAnimationFrame(loop);
 });
 onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); renderer?.dispose(); });
-watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value], build);
+watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value, props.selObj], build);
 </script>
 
 <template>

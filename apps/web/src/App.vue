@@ -111,6 +111,11 @@ function addCoveLights() {
   st.edit((p) => { n = addCove(p, r.id, registry).length; });
   say(`Added ${n} LED strips along the walls, 5 cm in and just under the ceiling. Change their colour under Items.`);
 }
+function details() {
+  tab.value = 'items';
+  // on a phone the panel sits below the view: bring the item's card into sight
+  setTimeout(() => document.querySelector('.right .card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+}
 function removeSel() { const o = selItem.value; if (o) { st.edit((p) => removeObject(p, o.id)); selObj.value = null; } }
 function cancelMode() { mode.value = 'select'; placing.value = null; drawing.value = null; }
 function openRoom(id: string) { st.select(st.homeId, st.levelId, id); st.view = 'plan'; }
@@ -172,7 +177,13 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
               <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
             </template>
             <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
-            <View3D v-else />
+            <View3D v-else :sel-obj="selObj" @select="(id) => { selObj = id; if (id) tab = 'items'; }" />
+            <div v-if="st.view === '3d' && selItem" class="bar3d">
+              <b>{{ selItem.name }}</b>
+              <button v-if="rotations.length > 1" class="btn" @click="rotateSel">⟳ Rotate</button>
+              <button class="btn" @click="details">Sizes &amp; colour</button>
+              <button class="btn" aria-label="Done" @click="selObj = null">✓</button>
+            </div>
             <div v-if="mode !== 'select'" class="modebar"><b>{{ mode === 'place' ? 'Placing an item' : drawing ? `Drawing ${drawing.name}` : 'Redrawing the outline' }}</b><button class="btn" @click="cancelMode">Cancel</button></div>
           </div>
           <div v-if="st.room && st.view === 'plan'" class="acts">
@@ -234,6 +245,8 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .views button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .fig { position: relative; height: min(64vh, 560px); min-height: 320px; }
 .modebar { position: absolute; left: 8px; bottom: 44px; display: flex; gap: 8px; align-items: center; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
+.bar3d { position: absolute; left: 8px; bottom: 44px; z-index: 3; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; max-width: calc(100% - 16px); }
+.bar3d b { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .locked { font-size: 13px; background: var(--soft); border-radius: 9px; padding: 8px 10px; margin: 4px 0 8px; }
 .link { border: 0; background: none; color: var(--blue); cursor: pointer; font: inherit; padding: 0; }
 .plain { border: 0; padding: 0; margin: 0; min-width: 0; }

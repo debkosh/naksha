@@ -1,7 +1,10 @@
 import type { Registry } from '../defs/index.js';
 import type { Project } from '../schema/types.js';
 import { importRoomSketch, type ImportOptions, type RSFile } from '../import/roomsketch.js';
-import { addObject, ceilingOf, updateObject } from '../edit/index.js';
+import { addObject, ceilingOf, removeObject, updateObject } from '../edit/index.js';
+import { roomView } from '../model/index.js';
+import { layout, pose } from '../model/geometry.js';
+import { solve } from '../solver/index.js';
 
 /*
  * The sample home: the measured flat from the Room Sketch prototype, plus what was added
@@ -36,6 +39,19 @@ export function sampleHome(file: RSFile, defs: Registry, opts: ImportOptions = {
 
   // the teal three-seater, facing the TV wall, behind the TV-end fan
   if (has('sofa.modern')) addObject(p, id, defs, 'sofa.modern', { x: 1500, y: 4700 }, { name: 'Sofa', preset: '3-seater', rot: 0, params: { color: '#2f6f73' } });
+
+  // the TV unit (Bluewud, 140 cm, 59.3 cm overall) against the TV wall, the 55" TV on the wall above it
+  const unit = p.objects.find((o) => o.parent === id && o.name === 'TV unit');
+  if (unit && has('storage.tvunit')) {
+    const v = roomView(p, id), L = layout(v, solve(v));
+    const at = pose(unit, v, L)?.centre;
+    removeObject(p, unit.id);
+    if (at) {
+      // the old unit was 40 cm deep: keep it against the same wall, centred where it was
+      addObject(p, id, defs, 'storage.tvunit', at, { name: 'TV unit', preset: '140' });
+      if (has('tv.wall')) addObject(p, id, defs, 'tv.wall', at, { name: 'TV', preset: '55', params: { elev: 800 } });
+    }
+  }
 
   // the pinecone pendant in the middle of the foyer (the 1220 × 1723 passage past the TV wall)
   if (has('pendant.pinecone')) addObject(p, id, defs, 'pendant.pinecone', { x: 610, y: 7000 + 1723 / 2 }, { name: 'Foyer pendant', preset: 'lotus-2b' });

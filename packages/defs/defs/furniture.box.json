@@ -100,33 +100,6 @@
         "height": 750
       }
     },
-    "tv-unit": {
-      "label": "TV unit",
-      "params": {
-        "kind": "tv",
-        "width": 1800,
-        "depth": 400,
-        "height": 450
-      }
-    },
-    "sofa-3": {
-      "label": "Sofa, 3 seat",
-      "params": {
-        "kind": "sofa",
-        "width": 2100,
-        "depth": 900,
-        "height": 850
-      }
-    },
-    "sofa-2": {
-      "label": "Sofa, 2 seat",
-      "params": {
-        "kind": "sofa",
-        "width": 1500,
-        "depth": 850,
-        "height": 850
-      }
-    },
     "bench": {
       "label": "Bench",
       "params": {
@@ -162,15 +135,6 @@
         "depth": 350,
         "height": 600,
         "elev": 1500
-      }
-    },
-    "armchair": {
-      "label": "Armchair",
-      "params": {
-        "kind": "sofa",
-        "width": 850,
-        "depth": 850,
-        "height": 850
       }
     },
     "coffee-table": {

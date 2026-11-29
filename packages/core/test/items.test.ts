@@ -28,9 +28,9 @@ describe('new items', () => {
     const lamp = addObject(h, r.id, R, 'light.lamp', { x: 1000, y: 500 }, { preset: 'table-lamp' });
     expect(lamp.snapshot.elevMm).toBe(750);
     // dropped so it pokes 0.5 m into the far wall: it lands flat against it
-    const sofa = addObject(h, r.id, R, 'furniture.box', { x: 1500, y: 3000 }, { preset: 'sofa-2' });
-    expect(sofa.snapshot.footprint).toEqual({ rect: { w: 1500, d: 850 } });
-    expect(sofa.name).toBe('Sofa, 2 seat');
+    const sofa = addObject(h, r.id, R, 'sofa.modern', { x: 1500, y: 3000 }, { preset: '2-seater' });
+    expect(sofa.snapshot.footprint).toEqual({ rect: { w: 1397, d: 813 } });
+    expect(sofa.name).toBe('Sofa, 2 seater');
     expect(sofa.anchors.map((a) => a.estMm)).toContain(0);
   });
 

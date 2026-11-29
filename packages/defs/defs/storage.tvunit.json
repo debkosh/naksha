@@ -25,10 +25,10 @@
     },
     "bodyH": {
       "type": "length",
-      "default": 350,
+      "default": 377,
       "min": 200,
       "max": 800,
-      "label": "Body height"
+      "label": "Body height (outside)"
     },
     "legH": {
       "type": "length",
