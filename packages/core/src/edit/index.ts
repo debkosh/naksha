@@ -1,0 +1,241 @@
+import { keyBetween, uuidv7, type Id, type IdFactory } from '../util/ids.js';
+import type { Mm } from '../units/index.js';
+import { FORMAT, type Anchor, type Level, type MeasureTarget, type ParamValue, type PlacedObject, type Project, type Room, type Segment, type SegmentKind, type Wall } from '../schema/types.js';
+import { roomView, targetKey } from '../model/index.js';
+import { layout, minAlong, pose, type Pt } from '../model/geometry.js';
+import { solve } from '../solver/index.js';
+import { sidesToWalls, type Side } from '../sketch/index.js';
+import { defaults, snapshot, type Registry } from '../defs/index.js';
+
+/*
+ * Edits on a project, in place. Each returns the new record (if any). Callers that want
+ * undo snapshot the project before calling (structuredClone is enough: it's plain data).
+ */
+
+let ids: IdFactory = () => uuidv7();
+/** Swap the id source (tests use counterIds). */
+export function setIdFactory(f: IdFactory) { ids = f; }
+export const newId = () => ids();
+
+const lastOrder = (xs: { order: string }[]) => xs.reduce<string | undefined>((m, x) => (m === undefined || x.order > m ? x.order : m), undefined);
+const sorted = <T extends { order: string }>(xs: T[]) => [...xs].sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0));
+
+export function newHome(name: string): Project {
+  const p: Project = {
+    format: FORMAT, id: ids(), name,
+    settings: { unit: 'cm', toleranceMm: 5, wallThicknessMm: 150 },
+    levels: [], rooms: [], walls: [], segments: [], measurements: [], objects: [],
+  };
+  addLevel(p, 'Ground floor');
+  return p;
+}
+
+export function addLevel(p: Project, name: string): Level {
+  const l: Level = { id: ids(), order: keyBetween(lastOrder(p.levels), undefined), name };
+  p.levels.push(l);
+  return l;
+}
+
+/** A room from an outline (sketch units or mm). With `measured`, wall lengths are entered as readings. */
+export function addRoom(p: Project, level: Id, name: string, sides: Side[], opts: { measured?: boolean; place?: Room['place'] } = {}): Room {
+  const siblings = p.rooms.filter((r) => r.parent === level);
+  const room: Room = { id: ids(), parent: level, order: keyBetween(lastOrder(siblings), undefined), name, place: opts.place ?? nextPlace(p, level) };
+  p.rooms.push(room);
+  let prev: string | undefined;
+  for (const w of sidesToWalls(sides)) {
+    prev = keyBetween(prev, undefined);
+    const wall: Wall = { id: ids(), parent: room.id, order: prev, dir: w.dir, sketchLen: w.sketchLen };
+    p.walls.push(wall);
+    if (opts.measured) setReading(p, { kind: 'wall', id: wall.id }, Math.round(w.sketchLen));
+  }
+  return room;
+}
+
+/** Put a new room to the right of the level's others in the Floor view. */
+function nextPlace(p: Project, level: Id): Room['place'] {
+  let x = 0;
+  for (const r of p.rooms.filter((q) => q.parent === level)) {
+    const v = roomView(p, r.id), L = layout(v, solve(v));
+    const xs = L.walls.map((w) => w.start.x);
+    x = Math.max(x, r.place.x + Math.max(...xs) - Math.min(...xs) + p.settings.wallThicknessMm);
+  }
+  return { x, y: 0, rot: 0 };
+}
+
+/** Replace a room's outline. Segments and readings of walls that no longer exist go too. */
+export function redrawRoom(p: Project, room: Id, sides: Side[]) {
+  const old = p.walls.filter((w) => w.parent === room).map((w) => w.id);
+  old.forEach((w) => removeWall(p, w));
+  let prev: string | undefined;
+  for (const w of sidesToWalls(sides)) {
+    prev = keyBetween(prev, undefined);
+    p.walls.push({ id: ids(), parent: room, order: prev, dir: w.dir, sketchLen: w.sketchLen });
+  }
+}
+
+function removeWall(p: Project, wall: Id) {
+  const segs = p.segments.filter((s) => s.parent === wall).map((s) => s.id);
+  const gone = new Set([wall, ...segs]);
+  p.segments = p.segments.filter((s) => s.parent !== wall);
+  p.walls = p.walls.filter((w) => w.id !== wall);
+  p.measurements = p.measurements.filter((m) => !('id' in m.target && gone.has(m.target.id)));
+}
+
+export function removeRoom(p: Project, room: Id) {
+  p.walls.filter((w) => w.parent === room).forEach((w) => removeWall(p, w.id));
+  const objs = new Set(p.objects.filter((o) => o.parent === room).map((o) => o.id));
+  p.objects = p.objects.filter((o) => o.parent !== room);
+  p.rooms = p.rooms.filter((r) => r.id !== room);
+  p.measurements = p.measurements.filter((m) => !('id' in m.target && (objs.has(m.target.id) || m.target.id === room)));
+}
+
+export function removeLevel(p: Project, level: Id) {
+  p.rooms.filter((r) => r.parent === level).forEach((r) => removeRoom(p, r.id));
+  p.levels = p.levels.filter((l) => l.id !== level);
+}
+
+/** Readings made within this window are corrections and replace the previous one. */
+const CORRECTION_MS = 5 * 60_000;
+
+/**
+ * Set the value for a target. null clears all its readings. A value typed soon after the
+ * previous reading replaces it (a correction); later it is kept as a new reading.
+ */
+export function setReading(p: Project, target: MeasureTarget, valueMm: Mm | null, note?: string, now = new Date()) {
+  const k = targetKey(target);
+  const mine = p.measurements.filter((m) => targetKey(m.target) === k);
+  if (valueMm === null) { p.measurements = p.measurements.filter((m) => targetKey(m.target) !== k); return; }
+  const latest = mine.sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+  if (latest && latest.source === 'entered' && now.getTime() - Date.parse(latest.at) < CORRECTION_MS) {
+    latest.valueMm = Math.round(valueMm); latest.at = now.toISOString();
+    if (note !== undefined) latest.note = note;
+    return latest;
+  }
+  const m = { id: ids(), target, valueMm: Math.round(valueMm), source: 'entered' as const, at: now.toISOString(), ...(note ? { note } : {}) };
+  p.measurements.push(m);
+  return m;
+}
+
+export function addSegment(p: Project, wall: Id, kind: SegmentKind, opts: Partial<Pick<Segment, 'swing' | 'hinge' | 'topMm' | 'sillMm' | 'depthMm'>> & { lengthMm?: Mm } = {}): Segment {
+  const existing = sorted(p.segments.filter((s) => s.parent === wall));
+  // A wall's first opening also needs the plain wall around it to add up.
+  if (!existing.length && kind !== 'wall') existing.push(addSegment(p, wall, 'wall'));
+  const s: Segment = { id: ids(), parent: wall, order: keyBetween(lastOrder(existing), undefined), kind, ...defaultsFor(kind), ...stripLen(opts) };
+  p.segments.push(s);
+  if (opts.lengthMm != null) setReading(p, { kind: 'segment', id: s.id }, opts.lengthMm);
+  return s;
+}
+const stripLen = <T extends { lengthMm?: Mm }>(o: T) => { const { lengthMm: _l, ...r } = o; return r; };
+function defaultsFor(kind: SegmentKind): Partial<Segment> {
+  switch (kind) {
+    case 'door': return { swing: 'in', hinge: 'start', topMm: 2130 };
+    case 'door2': return { swing: 'in', topMm: 2130 };
+    case 'sliding': case 'opening': return { topMm: 2130 };
+    case 'window': return { sillMm: 900, topMm: 2100 };
+    case 'nook': return { depthMm: 750, topMm: 2130 };
+    default: return {};
+  }
+}
+
+export function removeSegment(p: Project, seg: Id) {
+  p.segments = p.segments.filter((s) => s.id !== seg);
+  p.measurements = p.measurements.filter((m) => !(m.target.kind === 'segment' && m.target.id === seg));
+}
+
+/** Move a segment one place along its wall (-1 toward the start, +1 toward the end). */
+export function moveSegment(p: Project, seg: Id, step: -1 | 1) {
+  const s = p.segments.find((x) => x.id === seg);
+  if (!s) return;
+  const list = sorted(p.segments.filter((x) => x.parent === s.parent));
+  const i = list.indexOf(s), j = i + step;
+  if (j < 0 || j >= list.length) return;
+  const a = list[i]!, b = list[j]!;
+  [a.order, b.order] = [b.order, a.order];
+}
+
+/** Reverse the order of a wall's segments (they were entered from the other corner). */
+export function flipSegments(p: Project, wall: Id) {
+  const list = sorted(p.segments.filter((s) => s.parent === wall));
+  const orders = list.map((s) => s.order);
+  list.reverse().forEach((s, i) => (s.order = orders[i]!));
+}
+
+export function ceilingOf(p: Project, room: Id, fallback = 2700): Mm {
+  const ms = p.measurements.filter((m) => m.target.kind === 'ceiling' && m.target.id === room).sort((a, b) => (a.at < b.at ? 1 : -1));
+  return ms[0]?.valueMm ?? fallback;
+}
+
+/**
+ * Place an item at a point in room coordinates. It anchors to the nearest wall on each axis
+ * (two walls that aren't parallel), measured to its centre, or to its near edge for items
+ * that mount by an edge (furniture).
+ */
+export function addObject(p: Project, room: Id, defs: Registry, ref: string, at: Pt, opts: { preset?: string; name?: string; params?: Record<string, ParamValue>; rot?: PlacedObject['rot'] } = {}): PlacedObject {
+  const d = defs.get(ref);
+  if (d.abstract) throw new Error(`${d.id} is a base, not an item`);
+  const params = { ...defaults(d), ...(opts.preset ? d.presets[opts.preset]?.params : {}), ...opts.params };
+  const name = opts.name ?? (opts.preset && d.presets[opts.preset]?.label) ?? d.name;
+  const siblings = p.objects.filter((o) => o.parent === room);
+  const o: PlacedObject = {
+    id: ids(), parent: room, order: keyBetween(lastOrder(siblings), undefined), name,
+    def: `${d.id}@${d.version}`, ...(opts.preset ? { preset: opts.preset } : {}), params, rot: opts.rot ?? 0,
+    anchors: [{ wall: '', ref: 'centre', estMm: 0 }, { wall: '', ref: 'centre', estMm: 0 }],
+    snapshot: snapshot(d, params, { ceilingMm: ceilingOf(p, room) }, name),
+  };
+  p.objects.push(o);
+  anchorAt(p, o, at, d.mount?.anchor ?? 'centre');
+  return o;
+}
+
+/** Re-anchor an object so its centre is at `at`, clearing measured offsets. */
+export function moveObject(p: Project, obj: Id, at: Pt) {
+  const o = p.objects.find((x) => x.id === obj);
+  if (!o) return;
+  p.measurements = p.measurements.filter((m) => !(m.target.kind === 'offset' && m.target.id === obj));
+  anchorAt(p, o, at, o.anchors[0].ref);
+}
+
+function anchorAt(p: Project, o: PlacedObject, at: Pt, ref: Anchor['ref']) {
+  const v = roomView(p, o.parent), L = layout(v, solve(v, p.settings.toleranceMm));
+  // distance from the point to each wall's line, along its inward normal
+  const cand = L.walls.map((w) => {
+    const d = (at.x - w.start.x) * w.inward.x + (at.y - w.start.y) * w.inward.y;
+    // prefer walls the point actually faces (its projection falls on the wall)
+    const t = (at.x - w.start.x) * w.dir.x + (at.y - w.start.y) * w.dir.y;
+    const off = t < 0 ? -t : t > w.len ? t - w.len : 0;
+    return { w, d, score: Math.abs(d) + off * 2 };
+  }).sort((a, b) => a.score - b.score);
+  const first = cand[0];
+  if (!first) throw new Error('room has no walls');
+  const second = cand.find((c) => Math.abs(c.w.dir.x * first.w.dir.y - c.w.dir.y * first.w.dir.x) > 0.5) ?? cand[1]!;
+  o.anchors = [first, second].map((c) => {
+    // an edge anchor measures to the footprint's side nearest the wall
+    const reach = ref === 'edge' ? -minAlong(o.snapshot.footprint, o.rot, c.w.inward) : 0;
+    return { wall: c.w.id, ref, estMm: Math.round(c.d - reach) };
+  }) as [Anchor, Anchor];
+}
+
+/** Change parameters or rotation; the plan snapshot is recomputed. */
+export function updateObject(p: Project, obj: Id, defs: Registry, patch: { params?: Record<string, ParamValue>; rot?: PlacedObject['rot']; name?: string; preset?: string | null }) {
+  const o = p.objects.find((x) => x.id === obj);
+  if (!o) return;
+  const v0 = roomView(p, o.parent), L0 = layout(v0, solve(v0));
+  const before = pose(o, v0, L0);
+  if (patch.params) o.params = { ...o.params, ...patch.params };
+  if (patch.rot !== undefined) o.rot = patch.rot;
+  if (patch.name !== undefined) o.name = patch.name;
+  if (patch.preset === null) delete o.preset; else if (patch.preset) o.preset = patch.preset;
+  refreshSnapshot(p, o, defs);
+  // keep the centre where it was when the size or rotation changes an edge anchor
+  if (before && o.anchors[0].ref === 'edge' && (patch.params || patch.rot !== undefined)) moveObject(p, o.id, before.centre);
+}
+
+export function refreshSnapshot(p: Project, o: PlacedObject, defs: Registry) {
+  if (!defs.has(o.def.split('@')[0]!)) return; // 2D-complete: keep the stored snapshot
+  o.snapshot = snapshot(defs.get(o.def), o.params, { ceilingMm: ceilingOf(p, o.parent) }, o.name);
+}
+
+export function removeObject(p: Project, obj: Id) {
+  p.objects = p.objects.filter((o) => o.id !== obj);
+  p.measurements = p.measurements.filter((m) => !(m.target.kind === 'offset' && m.target.id === obj));
+}

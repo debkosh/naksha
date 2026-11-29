@@ -8,3 +8,6 @@ export * from './expr/index.js';
 export * from './defs/index.js';
 export * from './rules/index.js';
 export * from './import/roomsketch.js';
+export * from './sketch/index.js';
+export * from './edit/index.js';
+export * from './records/index.js';

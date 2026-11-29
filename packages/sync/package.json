@@ -1,0 +1,36 @@
+{
+  "name": "@debkosh/naksha-sync",
+  "version": "0.0.1",
+  "description": "Sync naksha homes through a synckosh bucket, with or without end-to-end encryption. Browser and Node, plus a CLI.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./idb": {
+      "types": "./dist/idb.d.ts",
+      "import": "./dist/idb.js"
+    }
+  },
+  "bin": {
+    "naksha": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@debkosh/naksha-core": "workspace:*",
+    "synckosh": "0.3.1"
+  },
+  "devDependencies": {
+    "@debkosh/naksha-defs": "workspace:*"
+  }
+}

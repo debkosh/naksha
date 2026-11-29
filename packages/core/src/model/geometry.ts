@@ -60,7 +60,7 @@ export function rotate(q: Pt, deg: number): Pt {
 }
 
 /** Lowest value of q·n over the (rotated) shape. */
-function minAlong(shape: Shape, rot: number, n: Pt): number {
+export function minAlong(shape: Shape, rot: number, n: Pt): number {
   if ('circle' in shape) {
     const c = rotate({ x: shape.circle.cx ?? 0, y: shape.circle.cy ?? 0 }, rot);
     return c.x * n.x + c.y * n.y - shape.circle.r;
