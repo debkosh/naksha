@@ -59,7 +59,7 @@ export function planModel(v: RoomView, s: Solution, L: Layout, u: Unit, findings
     });
   }
   // furniture under ceiling items, so a fan or pendant over a table stays visible and tappable
-  const layer = (d: ObjDraw) => (d.o.snapshot.tags.includes('furniture') ? 0 : 1) * 1e6 + d.o.snapshot.elevMm;
+  const layer = (d: ObjDraw) => (d.o.layer ?? (d.o.snapshot.tags.includes('furniture') ? 0 : 1)) * 1e6 + d.o.snapshot.elevMm;
   objects.sort((a, b) => layer(a) - layer(b));
   const xs = L.walls.flatMap((w) => [w.start.x, w.end.x]), ys = L.walls.flatMap((w) => [w.start.y, w.end.y]);
   const bounds = { x0: Math.min(...xs, 0), y0: Math.min(...ys, 0), x1: Math.max(...xs, 1), y1: Math.max(...ys, 1) };

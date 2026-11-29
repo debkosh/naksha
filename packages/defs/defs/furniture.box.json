@@ -3,25 +3,193 @@
   "version": 1,
   "name": "Furniture",
   "category": "furniture",
-  "tags": ["furniture"],
+  "tags": [
+    "furniture"
+  ],
   "params": {
-    "kind": { "type": "enum", "default": "box", "options": ["table", "tv", "sofa", "bench", "bed", "chair", "cabinet", "wallcab", "pooja", "fridge", "box"], "label": "Kind" },
-    "width": { "type": "length", "default": 1000, "min": 100, "max": 4000, "label": "Width" },
-    "depth": { "type": "length", "default": 500, "min": 100, "max": 4000, "label": "Depth" },
-    "height": { "type": "length", "default": 750, "min": 10, "max": 3000, "label": "Height" },
-    "elev": { "type": "length", "default": 0, "min": 0, "max": 3000, "label": "Above floor" }
+    "kind": {
+      "type": "enum",
+      "default": "box",
+      "options": [
+        "table",
+        "tv",
+        "sofa",
+        "bench",
+        "bed",
+        "chair",
+        "cabinet",
+        "wallcab",
+        "pooja",
+        "fridge",
+        "box"
+      ],
+      "label": "Kind"
+    },
+    "width": {
+      "type": "length",
+      "default": 1000,
+      "min": 100,
+      "max": 4000,
+      "label": "Width"
+    },
+    "depth": {
+      "type": "length",
+      "default": 500,
+      "min": 100,
+      "max": 4000,
+      "label": "Depth"
+    },
+    "height": {
+      "type": "length",
+      "default": 750,
+      "min": 10,
+      "max": 3000,
+      "label": "Height"
+    },
+    "elev": {
+      "type": "length",
+      "default": 0,
+      "min": 0,
+      "max": 3000,
+      "label": "Above floor"
+    },
+    "color": {
+      "type": "color",
+      "default": "",
+      "label": "Colour (blank = usual for its kind)"
+    }
   },
-  "mount": { "surface": "floor", "anchor": "edge", "rotations": [0, 90, 180, 270] },
-  "plan": { "footprint": { "rect": { "w": "width", "d": "depth" } }, "symbol": "box" },
-  "zones": { "body": { "rect": { "w": "width", "d": "depth" } } },
-  "body": { "height": "height", "elev": "elev" },
+  "mount": {
+    "surface": "floor",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    },
+    "symbol": "box"
+  },
+  "zones": {
+    "body": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    }
+  },
+  "body": {
+    "height": "height",
+    "elev": "elev"
+  },
   "presets": {
-    "dining-table-5x4ft": { "label": "Dining table 5 × 4 ft", "params": { "kind": "table", "width": 1524, "depth": 1219, "height": 750 } },
-    "tv-unit": { "label": "TV unit", "params": { "kind": "tv", "width": 1800, "depth": 400, "height": 450 } },
-    "sofa-3": { "label": "Sofa, 3 seat", "params": { "kind": "sofa", "width": 2100, "depth": 900, "height": 850 } },
-    "bench": { "label": "Bench", "params": { "kind": "bench", "width": 1350, "depth": 406, "height": 450 } },
-    "chair": { "label": "Chair", "params": { "kind": "chair", "width": 450, "depth": 450, "height": 900 } },
-    "fridge-sxs": { "label": "Fridge, side-by-side", "params": { "kind": "fridge", "width": 910, "depth": 720, "height": 1780 } },
-    "wall-cabinet": { "label": "Wall cabinet", "params": { "kind": "wallcab", "width": 900, "depth": 350, "height": 600, "elev": 1500 } }
+    "dining-table-5x4ft": {
+      "label": "Dining table 5 × 4 ft",
+      "params": {
+        "kind": "table",
+        "width": 1524,
+        "depth": 1219,
+        "height": 750
+      }
+    },
+    "tv-unit": {
+      "label": "TV unit",
+      "params": {
+        "kind": "tv",
+        "width": 1800,
+        "depth": 400,
+        "height": 450
+      }
+    },
+    "sofa-3": {
+      "label": "Sofa, 3 seat",
+      "params": {
+        "kind": "sofa",
+        "width": 2100,
+        "depth": 900,
+        "height": 850
+      }
+    },
+    "sofa-2": {
+      "label": "Sofa, 2 seat",
+      "params": {
+        "kind": "sofa",
+        "width": 1500,
+        "depth": 850,
+        "height": 850
+      }
+    },
+    "bench": {
+      "label": "Bench",
+      "params": {
+        "kind": "bench",
+        "width": 1350,
+        "depth": 406,
+        "height": 450
+      }
+    },
+    "chair": {
+      "label": "Chair",
+      "params": {
+        "kind": "chair",
+        "width": 450,
+        "depth": 450,
+        "height": 900
+      }
+    },
+    "fridge-sxs": {
+      "label": "Fridge, side-by-side",
+      "params": {
+        "kind": "fridge",
+        "width": 910,
+        "depth": 720,
+        "height": 1780
+      }
+    },
+    "wall-cabinet": {
+      "label": "Wall cabinet",
+      "params": {
+        "kind": "wallcab",
+        "width": 900,
+        "depth": 350,
+        "height": 600,
+        "elev": 1500
+      }
+    },
+    "armchair": {
+      "label": "Armchair",
+      "params": {
+        "kind": "sofa",
+        "width": 850,
+        "depth": 850,
+        "height": 850
+      }
+    },
+    "coffee-table": {
+      "label": "Coffee table",
+      "params": {
+        "kind": "table",
+        "width": 1100,
+        "depth": 550,
+        "height": 420
+      }
+    },
+    "side-table": {
+      "label": "Side table",
+      "params": {
+        "kind": "table",
+        "width": 450,
+        "depth": 450,
+        "height": 550
+      }
+    }
   }
 }

@@ -3,17 +3,80 @@
   "version": 1,
   "name": "Ceiling light",
   "category": "fixture",
-  "tags": ["light", "ceiling"],
+  "tags": [
+    "light",
+    "ceiling"
+  ],
   "params": {
-    "diameter": { "type": "length", "default": 150, "min": 50, "max": 600, "label": "Diameter" },
-    "depth": { "type": "length", "default": 40, "min": 10, "max": 300, "label": "Depth" }
+    "diameter": {
+      "type": "length",
+      "default": 150,
+      "min": 50,
+      "max": 600,
+      "label": "Diameter"
+    },
+    "depth": {
+      "type": "length",
+      "default": 40,
+      "min": 10,
+      "max": 300,
+      "label": "Depth"
+    },
+    "color": {
+      "type": "color",
+      "default": "#f4f2ee",
+      "label": "Body"
+    },
+    "lightColor": {
+      "type": "color",
+      "default": "#fff1dc",
+      "label": "Light"
+    },
+    "on": {
+      "type": "bool",
+      "default": true,
+      "label": "On"
+    }
   },
-  "mount": { "surface": "ceiling", "anchor": "centre", "rotations": [0] },
-  "plan": { "footprint": { "circle": { "r": "diameter / 2" } }, "symbol": "light" },
-  "body": { "height": "depth", "elev": "room.ceiling - depth" },
-  "states": { "on": { "type": "bool", "default": false } },
+  "mount": {
+    "surface": "ceiling",
+    "anchor": "centre",
+    "rotations": [
+      0
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "circle": {
+        "r": "diameter / 2"
+      }
+    },
+    "symbol": "light"
+  },
+  "body": {
+    "height": "depth",
+    "elev": "room.ceiling - depth"
+  },
+  "states": {
+    "on": {
+      "type": "bool",
+      "default": false
+    }
+  },
   "presets": {
-    "downlight": { "label": "Downlight 100", "params": { "diameter": 100, "depth": 30 } },
-    "surface-220": { "label": "Surface 220", "params": { "diameter": 220, "depth": 40 } }
+    "downlight": {
+      "label": "Downlight",
+      "params": {
+        "diameter": 100,
+        "depth": 30
+      }
+    },
+    "surface-220": {
+      "label": "Surface light 220",
+      "params": {
+        "diameter": 220,
+        "depth": 40
+      }
+    }
   }
 }

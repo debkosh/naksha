@@ -1,0 +1,118 @@
+{
+  "id": "decor.plant",
+  "version": 1,
+  "name": "Plant",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "plant"
+  ],
+  "params": {
+    "potD": {
+      "type": "length",
+      "default": 350,
+      "min": 100,
+      "max": 800,
+      "label": "Pot diameter"
+    },
+    "potH": {
+      "type": "length",
+      "default": 350,
+      "min": 80,
+      "max": 800,
+      "label": "Pot height"
+    },
+    "spread": {
+      "type": "length",
+      "default": 700,
+      "min": 150,
+      "max": 2000,
+      "label": "Leaf spread"
+    },
+    "height": {
+      "type": "length",
+      "default": 1300,
+      "min": 200,
+      "max": 3000,
+      "label": "Plant height, pot included"
+    },
+    "stand": {
+      "type": "length",
+      "default": 0,
+      "min": 0,
+      "max": 1200,
+      "label": "Stand height (0 = on the floor)"
+    },
+    "color": {
+      "type": "color",
+      "default": "#4f7a46",
+      "label": "Leaves"
+    },
+    "potColor": {
+      "type": "color",
+      "default": "#c9b8a0",
+      "label": "Pot"
+    }
+  },
+  "mount": {
+    "surface": "floor",
+    "anchor": "centre",
+    "rotations": [
+      0
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "circle": {
+        "r": "max(potD, spread) / 2"
+      }
+    },
+    "symbol": "plant"
+  },
+  "body": {
+    "height": "stand + height",
+    "elev": 0
+  },
+  "presets": {
+    "floor-large": {
+      "label": "Large plant",
+      "params": {
+        "potD": 400,
+        "potH": 400,
+        "spread": 900,
+        "height": 1600,
+        "stand": 0
+      }
+    },
+    "floor-small": {
+      "label": "Small plant",
+      "params": {
+        "potD": 280,
+        "potH": 280,
+        "spread": 500,
+        "height": 700,
+        "stand": 0
+      }
+    },
+    "snake": {
+      "label": "Snake plant",
+      "params": {
+        "potD": 300,
+        "potH": 300,
+        "spread": 350,
+        "height": 1000,
+        "stand": 0
+      }
+    },
+    "on-stand": {
+      "label": "Plant on a stand",
+      "params": {
+        "potD": 250,
+        "potH": 220,
+        "spread": 550,
+        "height": 550,
+        "stand": 650
+      }
+    }
+  }
+}

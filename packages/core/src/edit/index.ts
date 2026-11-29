@@ -185,7 +185,8 @@ export function addObject(p: Project, room: Id, defs: Registry, ref: string, at:
   if (d.abstract) throw new Error(`${d.id} is a base, not an item`);
   const params = { ...defaults(d), ...(opts.preset ? d.presets[opts.preset]?.params : {}), ...opts.params };
   const pl = opts.preset ? d.presets[opts.preset]?.label : undefined;
-  const name = opts.name ?? (pl ? `${d.name} ${pl}` : d.name);
+  // "55 inch" reads as "TV 55 inch"; a preset with a proper name ("Floor lamp") stands alone
+  const name = opts.name ?? (pl ? (/^\d/.test(pl) ? `${d.name} ${pl}` : pl) : d.name);
   const siblings = p.objects.filter((o) => o.parent === room);
   const o: PlacedObject = {
     id: ids(), parent: room, order: keyBetween(lastOrder(siblings), undefined), name,
@@ -195,7 +196,47 @@ export function addObject(p: Project, room: Id, defs: Registry, ref: string, at:
   };
   p.objects.push(o);
   anchorAt(p, o, at, d.mount?.anchor ?? 'centre');
+  // furniture dropped within 15 cm of a wall (or into it) goes flat against it
+  if ((d.mount?.anchor ?? 'centre') === 'edge') for (const a of o.anchors) if (a.estMm < 150) a.estMm = 0;
+  // wall-mounted items (a TV) turn to face the room and sit flush on the nearest wall
+  if (d.mount?.surface === 'wall' && opts.rot === undefined) {
+    const v = roomView(p, room), L = layout(v, solve(v, p.settings.toleranceMm));
+    const w = L.byId.get(o.anchors[0].wall);
+    if (w) {
+      const r = Math.round((Math.atan2(-w.inward.x, w.inward.y) * 180) / Math.PI);
+      o.rot = ((((r % 360) + 360) % 360) / 90 | 0) * 90 as PlacedObject['rot'];
+      anchorAt(p, o, at, d.mount.anchor);
+      if (d.mount.anchor === 'edge') o.anchors[0].estMm = 0;
+    }
+  }
   return o;
+}
+
+/** Move an item one step up or down in the plan's drawing order (where items overlap). */
+export function setLayer(p: Project, obj: Id, step: 1 | -1) {
+  const o = p.objects.find((x) => x.id === obj);
+  if (!o) return;
+  o.layer = (o.layer ?? (o.snapshot.tags.includes('furniture') ? 0 : 1)) + step;
+}
+
+/**
+ * Cove lighting: an LED strip along every wall of a room, `inset` in from the wall and just
+ * under the ceiling. Returns the strips added.
+ */
+export function addCove(p: Project, room: Id, defs: Registry, opts: { inset?: Mm; below?: Mm; params?: Record<string, ParamValue> } = {}): PlacedObject[] {
+  const inset = opts.inset ?? 50;
+  const v = roomView(p, room), L = layout(v, solve(v, p.settings.toleranceMm));
+  const out: PlacedObject[] = [];
+  L.walls.forEach((w, i) => {
+    const len = w.len - 2 * inset;
+    if (len < 100) return;
+    const mid = { x: (w.start.x + w.end.x) / 2 + w.inward.x * inset, y: (w.start.y + w.end.y) / 2 + w.inward.y * inset };
+    const rot = (w.dir.x !== 0 ? 0 : 90) as PlacedObject['rot'];
+    const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', n = L.walls.length;
+    const name = `Cove ${a[i % 26]}–${a[(i + 1) % n % 26]}`;
+    out.push(addObject(p, room, defs, 'light.strip', mid, { name, rot, preset: 'cove', params: { length: len, ...(opts.below != null ? { below: opts.below } : {}), ...opts.params } }));
+  });
+  return out;
 }
 
 /** Re-anchor an object so its centre is at `at`, clearing measured offsets. */

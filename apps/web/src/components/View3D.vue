@@ -14,6 +14,8 @@ import { buildItem } from '../lib/models';
 const st = useStore();
 const host = ref<HTMLDivElement>();
 const whole = ref(false);
+const lit = ref(false);
+let hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, framed = '';
 const noGL = ref(false);
 let renderer: THREE.WebGLRenderer | null = null, scene: THREE.Scene, camera: THREE.PerspectiveCamera, controls: OrbitControls;
 let content = new THREE.Group(), spinners: THREE.Object3D[] = [], raf = 0, ro: ResizeObserver | undefined;
@@ -54,7 +56,7 @@ function addRoom(r: PlacedRoom) {
 }
 
 function addItem(o: PlacedRoom['objects'][number], ceilingMm: number) {
-  const g = buildItem(o, ceilingMm, spinners);
+  const g = buildItem(o, ceilingMm, spinners, lit.value);
   g.position.x = o.centre.x * M;
   g.position.z = o.centre.y * M;
   g.rotation.y = (-o.rot * Math.PI) / 180;
@@ -63,6 +65,10 @@ function addItem(o: PlacedRoom['objects'][number], ceilingMm: number) {
 
 function build() {
   if (!renderer) return;
+  // lights on: an evening room, lit only by its own lamps, strips and fittings
+  hemi.intensity = lit.value ? 0.08 : 1.1;
+  sun.intensity = lit.value ? 0 : 1.2;
+  scene.background = new THREE.Color(lit.value ? 0x0c0b0a : 0x1e1c1a);
   scene.remove(content);
   content.traverse((x) => { if (x instanceof THREE.Mesh) x.geometry.dispose(); });
   content = new THREE.Group(); spinners = [];
@@ -71,9 +77,11 @@ function build() {
     const rooms = whole.value && st.level ? placeLevel(h, st.level.id) : st.room ? [placeRoom(h, { ...st.room, place: { x: 0, y: 0, rot: 0 } })] : [];
     rooms.forEach(addRoom);
     const box = new THREE.Box3().setFromObject(content);
-    if (!box.isEmpty()) {
+    // frame the view only when what's shown changes, not on every edit or lights toggle
+    const key = `${st.room?.id}|${st.level?.id}|${whole.value}`;
+    if (!box.isEmpty() && key !== framed) {
+      framed = key;
       const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
-      controls.target.set(c.x, 1.2, c.z);
       // look down into the room at a steep angle, so walls don't hide what's inside
       const d = Math.max(sz.x, sz.z);
       controls.target.set(c.x, 0.6, c.z);
@@ -93,8 +101,8 @@ onMounted(() => {
   camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  scene.add(new THREE.HemisphereLight(0xfffaf2, 0x6d665c, 1.1));
-  const sun = new THREE.DirectionalLight(0xfff6e8, 1.2); sun.position.set(5, 10, 3); scene.add(sun);
+  hemi = new THREE.HemisphereLight(0xfffaf2, 0x6d665c, 1.1); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xfff6e8, 1.2); sun.position.set(5, 10, 3); scene.add(sun);
   const size = () => { const r = el.getBoundingClientRect(); renderer!.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); };
   ro = new ResizeObserver(size); ro.observe(el); size();
   build();
@@ -109,12 +117,12 @@ onMounted(() => {
   raf = requestAnimationFrame(loop);
 });
 onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); renderer?.dispose(); });
-watch(() => [st.version, st.room?.id, st.level?.id, whole.value], build);
+watch(() => [st.version, st.room?.id, st.level?.id, whole.value, lit.value], build);
 </script>
 
 <template>
   <div ref="host" class="v3">
-    <div class="tb"><button class="btn" :aria-pressed="whole" @click="whole = !whole">{{ whole ? 'Whole floor' : 'This room' }}</button></div>
+    <div class="tb"><button class="btn" :aria-pressed="whole" @click="whole = !whole">{{ whole ? 'Whole floor' : 'This room' }}</button><button class="btn" :aria-pressed="lit" @click="lit = !lit">{{ lit ? '💡 Lights on' : 'Lights off' }}</button></div>
     <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : 'Drag to orbit, pinch or scroll to zoom. Fans spin; tap the floor plan to edit.' }}</div>
   </div>
 </template>
@@ -122,6 +130,6 @@ watch(() => [st.version, st.room?.id, st.level?.id, whole.value], build);
 <style scoped>
 .v3 { position: relative; height: 100%; min-height: 320px; border-radius: 14px; overflow: hidden; background: #1e1c1a; border: 1px solid var(--line); }
 .v3 :deep(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
-.tb { position: absolute; top: 8px; left: 8px; }
+.tb { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; z-index: 2; }
 .msg { position: absolute; inset: auto 0 0 0; padding: 8px; color: #ddd; font-size: 12px; text-align: center; pointer-events: none; }
 </style>

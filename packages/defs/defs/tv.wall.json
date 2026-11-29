@@ -1,0 +1,26 @@
+{
+  "id": "tv.wall",
+  "version": 1,
+  "name": "TV",
+  "category": "furniture",
+  "tags": ["furniture", "tv"],
+  "params": {
+    "size": { "type": "number", "default": 55, "min": 24, "max": 100, "step": 1, "label": "Size (inches, diagonal)" },
+    "thickness": { "type": "length", "default": 30, "min": 10, "max": 120, "label": "Thickness" },
+    "elev": { "type": "length", "default": 900, "min": 0, "max": 2500, "label": "Bottom above floor" },
+    "color": { "type": "color", "default": "#151515", "label": "Frame" }
+  },
+  "derived": {
+    "w": "size * 25.4 * 0.8716",
+    "h": "size * 25.4 * 0.4903"
+  },
+  "mount": { "surface": "wall", "anchor": "edge", "rotations": [0, 90, 180, 270] },
+  "plan": { "footprint": { "rect": { "w": "w", "d": "thickness" } }, "symbol": "tv" },
+  "body": { "height": "h", "elev": "elev" },
+  "presets": {
+    "43": { "label": "43 inch", "params": { "size": 43 } },
+    "55": { "label": "55 inch", "params": { "size": 55 } },
+    "65": { "label": "65 inch", "params": { "size": 65 } },
+    "75": { "label": "75 inch", "params": { "size": 75 } }
+  }
+}

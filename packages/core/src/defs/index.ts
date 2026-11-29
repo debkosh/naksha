@@ -11,7 +11,7 @@ import type { ParamValue, PlanSnapshot, Shape } from '../schema/types.js';
 export type Expr = number | string;
 
 export interface ParamDef {
-  type: 'length' | 'number' | 'int' | 'angle' | 'enum' | 'bool';
+  type: 'length' | 'number' | 'int' | 'angle' | 'enum' | 'bool' | 'color';
   default: ParamValue;
   min?: number;
   max?: number;
@@ -155,6 +155,7 @@ export function validate(d: ResolvedDef, params: Record<string, ParamValue>, ctx
     const v = params[k] ?? p.default;
     if (p.type === 'enum') { if (!p.options?.includes(String(v))) out.push({ where: k, message: `"${v}" is not one of ${p.options?.join(', ')}` }); continue; }
     if (p.type === 'bool') { if (typeof v !== 'boolean') out.push({ where: k, message: 'must be true or false' }); continue; }
+    if (p.type === 'color') { if (v !== '' && !/^#[0-9a-f]{6}$/i.test(String(v))) out.push({ where: k, message: `"${v}" is not a colour like #a8835a` }); continue; }
     if (typeof v !== 'number' || !Number.isFinite(v)) { out.push({ where: k, message: 'must be a number' }); continue; }
     if (p.type === 'int' && !Number.isInteger(v)) out.push({ where: k, message: 'must be a whole number' });
     if (p.min !== undefined && v < p.min) out.push({ where: k, message: `${v} is below ${p.min}` });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
-import { addLevel, addObject, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
+import { addCove, addLevel, addObject, setLayer, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
 import { useStore } from './lib/store';
 import { registry } from './lib/defs';
 import PlanView from './components/PlanView.vue';
@@ -85,6 +85,21 @@ function rotateSel() {
   const next = rs[(rs.indexOf(o.rot) + 1) % rs.length] as PlacedObject['rot'];
   st.edit((p) => updateObject(p, o.id, registry, { rot: next }));
 }
+function itemAct(what: 'rotate' | 'up' | 'down' | 'details' | 'remove') {
+  const o = selItem.value;
+  if (!o) return;
+  if (what === 'rotate') rotateSel();
+  else if (what === 'up' || what === 'down') st.edit((p) => setLayer(p, o.id, what === 'up' ? 1 : -1));
+  else if (what === 'details') tab.value = 'items';
+  else removeSel();
+}
+function addCoveLights() {
+  const r = st.room;
+  if (!r) return;
+  let n = 0;
+  st.edit((p) => { n = addCove(p, r.id, registry).length; });
+  say(`Added ${n} LED strips along the walls, 5 cm in and just under the ceiling. Change their colour under Items.`);
+}
 function removeSel() { const o = selItem.value; if (o) { st.edit((p) => removeObject(p, o.id)); selObj.value = null; } }
 function cancelMode() { mode.value = 'select'; placing.value = null; drawing.value = null; }
 function openRoom(id: string) { st.select(st.homeId, st.levelId, id); st.view = 'plan'; }
@@ -142,23 +157,17 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           </div>
           <div class="fig">
             <template v-if="st.view === 'plan'">
-              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" @wall="(id) => { selWall = id; if (id) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" />
+              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" :can-rotate="rotations.length > 1" @act="itemAct" @wall="(id) => { selWall = id; if (id) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" />
               <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
             </template>
             <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
             <View3D v-else />
-            <div v-if="st.view === 'plan' && mode === 'select' && selItem" class="itembar">
-              <b>{{ selItem.name }}</b>
-              <button v-if="rotations.length > 1" class="btn" @click="rotateSel">⟳ Rotate</button>
-              <button class="btn" @click="tab = 'items'">Details</button>
-              <button class="btn warn" @click="removeSel">Remove</button>
-              <button class="btn" aria-label="Done" @click="selObj = null">Done</button>
-            </div>
             <div v-if="mode !== 'select'" class="modebar"><b>{{ mode === 'place' ? 'Placing an item' : drawing ? `Drawing ${drawing.name}` : 'Redrawing the outline' }}</b><button class="btn" @click="cancelMode">Cancel</button></div>
           </div>
           <div v-if="st.room && st.view === 'plan'" class="acts">
             <button class="btn" @click="renameRoom">Rename room</button>
             <button class="btn" @click="redraw">Redraw outline</button>
+            <button class="btn" @click="addCoveLights">+ Cove lighting</button>
             <button class="btn warn" @click="deleteRoom">Delete room</button>
           </div>
         </section>
@@ -207,8 +216,6 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .views button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .fig { position: relative; height: min(64vh, 560px); min-height: 320px; }
 .modebar { position: absolute; left: 8px; bottom: 44px; display: flex; gap: 8px; align-items: center; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
-.itembar { position: absolute; left: 8px; bottom: 8px; z-index: 3; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; max-width: calc(100% - 16px); }
-.itembar b { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 8px 0; }
 .tabs button { border: 0; background: none; color: var(--mut); padding: 8px 10px; cursor: pointer; font: 600 14px Inter, sans-serif; border-bottom: 2px solid transparent; }

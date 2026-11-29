@@ -4,8 +4,8 @@ import { straighten, type Pt, type Side, type WorldShape } from '@debkosh/naksha
 import { useStore } from '../lib/store';
 import { planModel, polyPath } from '../lib/plan';
 
-const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null }>();
-const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null] }>();
+const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null; canRotate?: boolean }>();
+const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null]; act: [what: 'rotate' | 'up' | 'down' | 'details' | 'remove'] }>();
 
 const st = useStore();
 const box = ref<HTMLDivElement>();
@@ -181,6 +181,18 @@ function cornerLabel(p: Pt) {
 const outline = computed(() => polyPath((model.value?.walls ?? []).map((w) => w.a)));
 const objAt = (id: string, c: Pt) => (dragAt.value?.id === id ? { x: dragAt.value.at.x - c.x, y: dragAt.value.at.y - c.y } : { x: 0, y: 0 });
 const strokePath = computed(() => stroke.value.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(''));
+/* the selected item's toolbar sits just above it on screen, kept inside the plan */
+const barAt = computed(() => {
+  const d = model.value?.objects.find((x) => x.o.id === props.selObj);
+  if (!d || props.mode !== 'select' || dragAt.value) return null;
+  const [x0, y0, w, h] = vb.value as [number, number, number, number];
+  const top = d.foot.kind === 'circle' ? d.foot.c.y - d.foot.r : d.foot.kind === 'poly' ? Math.min(...d.foot.pts.map((q) => q.y)) : d.centre.y;
+  const sx = ((d.centre.x - x0) / w) * size.value.w, sy = ((Math.min(top, d.centre.y - 30 * upx.value) - y0) / h) * size.value.h;
+  const bw = 250, bh = 44;
+  const left = Math.min(Math.max(sx - bw / 2, 6), size.value.w - bw - 6);
+  const above = sy - bh - 10;
+  return { left, top: above > 50 ? above : Math.min(sy + 60, size.value.h - bh - 6) };
+});
 defineExpose({ fit, zoomBy });
 </script>
 
@@ -223,6 +235,11 @@ defineExpose({ fit, zoomBy });
             </g>
           </template>
           <component :is="shapeEl(d.foot)!.tag" v-if="shapeEl(d.foot)" v-bind="shapeEl(d.foot)!.attrs" class="foot" :stroke-width="(d.o.id === selObj ? 2.6 : 1.3) * upx" />
+          <circle v-if="d.o.snapshot.symbol === 'plant'" :cx="d.centre.x" :cy="d.centre.y" :r="Math.max(40, ('circle' in d.o.snapshot.footprint ? d.o.snapshot.footprint.circle.r : 200) * 0.55)" class="leaf" />
+          <g v-if="d.o.snapshot.symbol === 'lamp' || d.o.snapshot.symbol === 'light'">
+            <circle :cx="d.centre.x" :cy="d.centre.y" :r="7 * upx" :style="{ fill: String(d.o.params.lightColor ?? '#ffd49a') }" :class="{ off: d.o.params.on === false }" class="bulb" />
+          </g>
+          <component :is="shapeEl(d.foot)!.tag" v-if="d.o.snapshot.symbol === 'strip' && shapeEl(d.foot)" v-bind="shapeEl(d.foot)!.attrs" class="strip" :style="{ fill: String(d.o.params.lightColor ?? '#ffcf90'), stroke: String(d.o.params.lightColor ?? '#ffcf90') }" :stroke-width="3 * upx" />
           <g v-if="d.o.snapshot.symbol === 'fan'">
             <line v-for="a in [0, 2.094, 4.189]" :key="a" :x1="d.centre.x" :y1="d.centre.y" :x2="d.centre.x + Math.cos(a - 1.571) * 11 * upx" :y2="d.centre.y + Math.sin(a - 1.571) * 11 * upx" class="sym" :stroke-width="2.4 * upx" />
           </g>
@@ -232,6 +249,14 @@ defineExpose({ fit, zoomBy });
       </template>
       <path v-if="stroke.length" :d="strokePath" class="stroke" :stroke-width="3 * upx" />
     </svg>
+    <div v-if="barAt" class="bar" :style="{ left: barAt.left + 'px', top: barAt.top + 'px' }" @pointerdown.stop>
+      <button v-if="canRotate" title="Rotate" aria-label="Rotate" @click="emit('act', 'rotate')">⟳</button>
+      <button title="Bring up a layer" aria-label="Bring up a layer" @click="emit('act', 'up')">⬆</button>
+      <button title="Send down a layer" aria-label="Send down a layer" @click="emit('act', 'down')">⬇</button>
+      <button title="Details" aria-label="Details" @click="emit('act', 'details')">⋯</button>
+      <button title="Remove" aria-label="Remove" class="warn" @click="emit('act', 'remove')">🗑</button>
+      <button title="Done" aria-label="Done" @click="emit('obj', null)">✓</button>
+    </div>
     <div class="zm">
       <button aria-label="Zoom in" @click="zoomBy(1.4)">+</button>
       <button aria-label="Zoom out" @click="zoomBy(1 / 1.4)">−</button>
@@ -271,11 +296,18 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: non
 .obj.furn .foot { fill: var(--furn); stroke: var(--furnl); }
 .obj.on .foot { stroke: var(--blue); }
 .obj.bad .foot { stroke: var(--red); }
+.leaf { fill: #4f7a46; opacity: .55; }
+.bulb { stroke: var(--door); stroke-width: 1px; } .bulb.off { opacity: .3; }
+.strip { opacity: .9; }
+.obj.furn .foot { fill: var(--furn); }
 .sym { stroke: var(--blue); stroke-linecap: round; }
 .dim { stroke: var(--furnl); }
 .name { fill: var(--blue); stroke: var(--paper); paint-order: stroke; font-weight: 600; }
 .obj.furn .name { fill: var(--furnl); }
 .stroke { fill: none; stroke: var(--blue); stroke-linecap: round; stroke-linejoin: round; }
+.bar { position: absolute; z-index: 4; display: flex; gap: 2px; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.bar button { min-width: 38px; min-height: 36px; border: 0; background: none; color: var(--ink); border-radius: 8px; font-size: 16px; cursor: pointer; }
+.bar button:hover { background: var(--soft); } .bar .warn { color: var(--red); }
 .zm { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
 .zm button { min-width: 38px; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: 600 15px Inter, sans-serif; cursor: pointer; }
 .hint { position: absolute; inset: auto 0 0 0; padding: 10px 14px; font-size: 13px; color: var(--mut); text-align: center; pointer-events: none; background: color-mix(in srgb, var(--paper) 85%, transparent); }

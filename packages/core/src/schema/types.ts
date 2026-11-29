@@ -118,6 +118,8 @@ export interface PlacedObject {
   preset?: string;
   params: Record<string, ParamValue>;
   rot: 0 | 90 | 180 | 270;
+  /** Drawing order on the plan where items overlap: higher is on top. Unset: furniture 0, the rest 1. */
+  layer?: number;
   /** Two anchors on non-parallel walls. */
   anchors: [Anchor, Anchor];
   /** The 2D-complete rule: enough to draw and check this object without its definition. */

@@ -112,6 +112,10 @@ const fmt = (mm: number) => formatLength(mm, u.value, { suffix: u.value !== 'fti
             <option v-for="o in p.options" :key="o" :value="o">{{ o }}</option>
           </select>
           <input v-else-if="p.type === 'bool'" type="checkbox" :checked="!!sel.params[k]" @change="setParam(k, ($event.target as HTMLInputElement).checked)" />
+          <template v-else-if="p.type === 'color'">
+            <input type="color" class="color" :value="String(sel.params[k] || p.default || '#a8835a')" :aria-label="p.label ?? k" @change="setParam(k, ($event.target as HTMLInputElement).value)" />
+            <button v-if="p.default === '' && sel.params[k]" class="link" @click="setParam(k, '')">usual</button>
+          </template>
           <input v-else class="num" type="number" :min="p.min" :max="p.max" :step="p.step ?? 1" :value="sel.params[k] ?? p.default" :aria-label="p.label ?? k" @change="setParam(k, Number(($event.target as HTMLInputElement).value))" />
         </div>
       </template>
@@ -133,6 +137,8 @@ const fmt = (mm: number) => formatLength(mm, u.value, { suffix: u.value !== 'fti
 .from { font-size: 12px; color: var(--mut); min-width: 5em; }
 .x { min-width: 36px; min-height: 36px; border: 0; background: none; color: var(--mut); font-size: 20px; cursor: pointer; }
 .note { font-size: 12px; color: var(--mut); margin: 2px 0; }
+.color { width: 44px; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--bg); }
+.link { border: 0; background: none; color: var(--blue); cursor: pointer; font-size: 12px; }
 .num { width: 6em; min-height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: var(--bg); color: var(--ink); }
 select { min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); padding: 0 6px; max-width: 100%; }
 .iss { list-style: none; padding: 0; margin: 6px 0 0; font-size: 13px; } .iss li { color: var(--red); } .iss li.ok { color: var(--mut); }
