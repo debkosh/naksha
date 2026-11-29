@@ -21,6 +21,8 @@ const emit = defineEmits<{ select: [id: string | null]; move: [id: string, at: {
 const host = ref<HTMLDivElement>();
 const whole = ref(false);
 const night = ref(false);
+/** Move items: the camera is locked and dragging moves an item. Off: dragging moves the camera. */
+const moving = ref(false);
 const note = ref('');
 const litNote = ref('');
 let hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, framed = '';
@@ -248,9 +250,9 @@ function itemAt(e: PointerEvent): { g: THREE.Object3D; point: THREE.Vector3 } | 
 }
 function onDown(e: PointerEvent) {
   downAt = { x: e.clientX, y: e.clientY };
+  if (!moving.value) return; // camera mode: OrbitControls has the drag
   const it = renderer && itemAt(e);
   if (!it) return;
-  controls.enabled = false; // the press is on an item: drag it, don't orbit
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -it.point.y);
   drag = { g: it.g, id: it.g.userData.itemId as string, plane, offset: it.g.position.clone().sub(it.point), moved: false, place: it.g.userData.place ?? { x: 0, y: 0, rot: 0 } };
   renderer!.domElement.setPointerCapture(e.pointerId);
@@ -268,7 +270,6 @@ function onMove(e: PointerEvent) {
 function onUp(e: PointerEvent) {
   const d = drag;
   drag = null;
-  controls.enabled = true;
   if (d?.moved) {
     // back from the floor's frame into the room's own, then save
     const wx = d.g.position.x / M - d.place.x, wy = d.g.position.z / M - d.place.y, a = (-d.place.rot * Math.PI) / 180;
@@ -333,16 +334,18 @@ onMounted(() => {
 });
 onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); renderer?.dispose(); });
 watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value, props.selObj], build);
+watch(moving, (m) => { if (controls) controls.enabled = !m; });
 </script>
 
 <template>
-  <div ref="host" class="v3" :class="{ night }">
+  <div ref="host" class="v3" :class="{ night, moving }">
     <div class="tb">
       <button class="btn" :aria-pressed="whole" @click="whole = !whole">{{ whole ? 'Whole floor' : 'This room' }}</button>
       <div class="seg" role="group" aria-label="Camera">
         <button @click="frame(false)">Above</button>
         <button title="Eye level from a corner; press again for the next corner" @click="frame(true)">Inside</button>
       </div>
+      <button class="btn" :aria-pressed="moving" :title="moving ? 'Camera locked: drag items to move them' : 'Drag moves the camera; turn on to move items'" @click="moving = !moving">{{ moving ? '✥ Moving items' : '✥ Move items' }}</button>
       <div class="seg" role="group" aria-label="Time of day">
         <button :aria-pressed="!night" @click="night = false">☀ Day</button>
         <button :aria-pressed="night" @click="night = true">☾ Night</button>
@@ -350,7 +353,7 @@ watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value, pr
     </div>
     <div v-if="note" class="note" role="status">{{ note }}</div>
     <div v-if="night && litNote" class="watts">{{ litNote }}</div>
-    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? 'Night: only the room’s own lights. Drag an item to move it; tap a light to switch it warm → natural → cool → off.' : 'Day: sunlight comes in through the openings. Drag an item to move it; tap it to select, or to switch a light.' }}</div>
+    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? 'Night: only the room’s own lights. Tap a light to switch it warm → natural → cool → off.' : 'Day: sunlight comes in through the openings. Drag to look around. Turn on Move items to drag things; tap to select or switch a light.' }}</div>
   </div>
 </template>
 
@@ -358,7 +361,9 @@ watch(() => [st.version, st.room?.id, st.level?.id, whole.value, night.value, pr
 .v3 { position: relative; height: 100%; min-height: 320px; border-radius: 14px; overflow: hidden; background: #cfdae3; border: 1px solid var(--line); }
 .v3.night { background: #0a0b10; }
 .v3 :deep(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
-.tb { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; z-index: 2; }
+.tb { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+.tb .btn[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.v3.moving { outline: 2px solid var(--blue); outline-offset: -2px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper); }
 .seg button { border: 0; background: none; color: var(--ink); padding: 0 12px; min-height: 36px; cursor: pointer; font: 600 13px Inter, sans-serif; }
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
