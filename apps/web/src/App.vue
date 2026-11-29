@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
-import { addCove, addLevel, addObject, setLayer, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
+import { addCove, addLevel, addObject, duplicateObject, setLayer, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
 import { useStore } from './lib/store';
 import { registry } from './lib/defs';
 import { existingLink, shareHome } from './lib/share';
@@ -112,12 +112,17 @@ function rotateSel() {
   const next = rs[(rs.indexOf(o.rot) + 1) % rs.length] as PlacedObject['rot'];
   st.edit((p) => updateObject(p, o.id, registry, { rot: next }));
 }
-function itemAct(what: 'rotate' | 'up' | 'down' | 'details' | 'remove') {
+function itemAct(what: 'rotate' | 'up' | 'down' | 'details' | 'remove' | 'duplicate') {
   const o = selItem.value;
   if (!o) return;
   if (what === 'rotate') rotateSel();
   else if (what === 'up' || what === 'down') st.edit((p) => setLayer(p, o.id, what === 'up' ? 1 : -1));
-  else if (what === 'details') tab.value = 'items';
+  else if (what === 'details') details();
+  else if (what === 'duplicate') {
+    let id = '';
+    st.edit((p) => { id = duplicateObject(p, o.id)?.id ?? ''; });
+    if (id) { selObj.value = id; say('Copied. Drag it where it goes.'); }
+  }
   else removeSel();
 }
 function addCoveLights() {
@@ -205,6 +210,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
               <b>{{ selItem.name }}</b>
               <button v-if="rotations.length > 1" class="btn" @click="rotateSel">⟳ Rotate</button>
               <button class="btn" @click="details">Sizes &amp; colour</button>
+              <button class="btn" @click="itemAct('duplicate')">⧉ Duplicate</button>
               <button class="btn" aria-label="Done" @click="selObj = null">✓</button>
             </div>
             <div v-if="mode !== 'select'" class="modebar"><b>{{ mode === 'place' ? 'Placing an item' : drawing ? `Drawing ${drawing.name}` : 'Redrawing the outline' }}</b><button class="btn" @click="cancelMode">Cancel</button></div>

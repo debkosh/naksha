@@ -379,3 +379,16 @@ export function restoreSnapshot(p: Project, snap: Id): number {
 export function removeSnapshot(p: Project, snap: Id) {
   if (p.snapshots) p.snapshots = p.snapshots.filter((s) => s.id !== snap);
 }
+
+/** A copy of an item, `offset` mm across and down from it (measured distances aren't copied). */
+export function duplicateObject(p: Project, obj: Id, offset: Pt = { x: 300, y: 300 }): PlacedObject | null {
+  const o = p.objects.find((x) => x.id === obj);
+  if (!o) return null;
+  const v = roomView(p, o.parent), L = layout(v, solve(v, p.settings.toleranceMm));
+  const ps = pose(o, v, L);
+  const siblings = p.objects.filter((x) => x.parent === o.parent);
+  const copy: PlacedObject = { ...JSON.parse(JSON.stringify(o)), id: ids(), order: keyBetween(lastOrder(siblings), undefined), name: `${o.name} (copy)` };
+  p.objects.push(copy);
+  if (ps) moveObject(p, copy.id, { x: ps.centre.x + offset.x, y: ps.centre.y + offset.y });
+  return copy;
+}

@@ -68,3 +68,16 @@ describe('furniture that stands against a wall', () => {
     expect(unit.name).toBe('TV unit, 140 cm, walnut and white');
   });
 });
+
+describe('duplicate', () => {
+  it('copies an item 30 cm away with the same size, colour and rotation', async () => {
+    const { duplicateObject } = await import('../src/index.js');
+    const { h, r } = room();
+    const s = addObject(h, r.id, R, 'sofa.modern', { x: 2000, y: 1500 }, { preset: '2-seater', rot: 90 });
+    const c = duplicateObject(h, s.id)!;
+    expect(c.id).not.toBe(s.id);
+    expect(c).toMatchObject({ name: 'Sofa, 2 seater (copy)', rot: 90, params: s.params, def: s.def });
+    const a = where(h, s.id).ps.centre, b = where(h, c.id).ps.centre;
+    expect([Math.round(b.x - a.x), Math.round(b.y - a.y)]).toEqual([300, 300]);
+  });
+});

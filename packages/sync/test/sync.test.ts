@@ -27,7 +27,8 @@ const sample = (): Project => importRoomSketch(JSON.parse(readFileSync(new URL('
 const device = async (bucket: string, key?: Awaited<ReturnType<typeof setup>>) => HomeSync.open({ client: client({ url: base, token: bucket }), local: new MemoryLocal(), ...(key ? { key } : {}) });
 const wallReading = (h: Project, room: string, i: number) => { const v = roomView(h, room); return v.readings.get(`wall:${v.walls[i]!.id}`)?.valueMm; };
 
-describe.skipIf(!have)('sync through a real synckosh server', () => {
+// passphrase keys (Argon2id) are slow on purpose; CI machines need more than the 5 s default
+describe.skipIf(!have)('sync through a real synckosh server', { timeout: 30_000 }, () => {
   it('plain bucket: two devices share homes, concurrent edits to different records both survive, deletes travel', async () => {
     const c = client({ url: base, token: 'plain1' });
     expect(await inspect(c)).toBe('new');

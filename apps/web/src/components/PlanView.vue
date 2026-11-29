@@ -5,7 +5,7 @@ import { useStore } from '../lib/store';
 import { planModel, polyPath } from '../lib/plan';
 
 const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null; canRotate?: boolean }>();
-const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null]; act: [what: 'rotate' | 'up' | 'down' | 'details' | 'remove'] }>();
+const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null]; act: [what: 'rotate' | 'up' | 'down' | 'details' | 'remove' | 'duplicate'] }>();
 
 const st = useStore();
 const box = ref<HTMLDivElement>();
@@ -207,7 +207,7 @@ const barAt = computed(() => {
   const [x0, y0, w, h] = vb.value as [number, number, number, number];
   const top = d.foot.kind === 'circle' ? d.foot.c.y - d.foot.r : d.foot.kind === 'poly' ? Math.min(...d.foot.pts.map((q) => q.y)) : d.centre.y;
   const sx = ((d.centre.x - x0) / w) * size.value.w, sy = ((Math.min(top, d.centre.y - 30 * upx.value) - y0) / h) * size.value.h;
-  const bw = 250, bh = 44;
+  const bw = 290, bh = 44;
   const left = Math.min(Math.max(sx - bw / 2, 6), size.value.w - bw - 6);
   const above = sy - bh - 10;
   return { left, top: above > 50 ? above : Math.min(sy + 60, size.value.h - bh - 6) };
@@ -272,7 +272,8 @@ defineExpose({ fit, zoomBy });
       <button v-if="canRotate" title="Rotate" aria-label="Rotate" @click="emit('act', 'rotate')">⟳</button>
       <button title="Bring up a layer" aria-label="Bring up a layer" @click="emit('act', 'up')">⬆</button>
       <button title="Send down a layer" aria-label="Send down a layer" @click="emit('act', 'down')">⬇</button>
-      <button title="Details" aria-label="Details" @click="emit('act', 'details')">⋯</button>
+      <button title="Duplicate" aria-label="Duplicate" @click="emit('act', 'duplicate')">⧉</button>
+      <button title="Sizes, colour and details" aria-label="Details" @click="emit('act', 'details')">⋯</button>
       <button title="Remove" aria-label="Remove" class="warn" @click="emit('act', 'remove')">🗑</button>
       <button title="Done" aria-label="Done" @click="emit('obj', null)">✓</button>
     </div>
