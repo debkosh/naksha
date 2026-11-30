@@ -506,11 +506,15 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
       box(run, len + 120, Math.max(th, 60), 120, 0, o.elevMm + th / 2, 0, HIT);
       // one continuous source the length of the run, washing up onto the ceiling (no hot spots)
       if (lit && on) {
-        const area = new THREE.RectAreaLight(lc, num(p.wattsPerM, 10) * 0.45, len * M, Math.max(wid, 20) * M);
-        area.position.set(0, (o.elevMm + th + 2) * M, 0);
-        area.rotation.x = Math.PI / 2; // a light's −z is where it shines: turn it to face up
-        run.add(area);
-        lights.push({ l: area, from: along, to: along + len });
+        // with an effect, the wash comes in pieces of about a metre so each takes the colour running past it
+        const parts = live ? Math.max(1, Math.round(len / Math.max(1000, total / 24))) : 1, each = len / parts;
+        for (let k = 0; k < parts; k++) {
+          const area = new THREE.RectAreaLight(lc, num(p.wattsPerM, 10) * (live ? 0.72 : 0.45), each * M, Math.max(wid, 20) * M);
+          area.position.set((-len / 2 + each * (k + 0.5)) * M, (o.elevMm + th + 2) * M, 0);
+          area.rotation.x = Math.PI / 2; // a light's −z is where it shines: turn it to face up
+          run.add(area);
+          lights.push({ l: area, from: along + each * k, to: along + each * (k + 1) });
+        }
       }
       along += len;
       g.add(run);
@@ -530,9 +534,13 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
           default: return out.copy(c1);
         }
       };
-      const tick = new THREE.Object3D();
+      const tick = new THREE.Object3D(), avg = new THREE.Color();
+      tick.userData.avg = avg; // the strip's overall colour right now, for the room's glow
+      tick.userData.watts = (num(p.wattsPerM, 10) * total) / 1000;
       tick.userData.tick = (t: number) => {
-        for (const px of pixels) { colour(px.u, px.seed, t, tmp); px.m.color.copy(tmp); px.m.emissive.copy(tmp); }
+        avg.setRGB(0, 0, 0);
+        for (const px of pixels) { colour(px.u, px.seed, t, tmp); px.m.color.copy(tmp); px.m.emissive.copy(tmp); avg.add(tmp); }
+        avg.multiplyScalar(1 / pixels.length);
         for (const L2 of lights) { // each run's wash takes the average colour of its pixels
           sum.setRGB(0, 0, 0); let n = 0;
           for (const px of pixels) if (px.u >= L2.from && px.u < L2.to) { colour(px.u, px.seed, t, tmp); sum.add(tmp); n++; }

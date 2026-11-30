@@ -149,6 +149,9 @@ function wattsOf(o: PlacedRoom['objects'][number]): number {
  * About 10 W/m² (five 15 W lights, a cove and a pendant in a 23 m² room) reads as a
  * comfortably lit room.
  */
+/** The night fill's colour sum from steady lights, and the total watts, for mixing in effects live. */
+let fill: { base: THREE.Color; watts: number } | null = null;
+const mix = new THREE.Color(), tmpC = new THREE.Color();
 function bounce(rooms: PlacedRoom[]) {
   let watts = 0, area = 0;
   const c = new THREE.Color(0, 0, 0);
@@ -158,11 +161,14 @@ function bounce(rooms: PlacedRoom[]) {
       const w = wattsOf(o);
       if (!w) continue;
       watts += w;
+      // an addressable strip running an effect adds its colour live, frame by frame (see the loop)
+      if (o.def === 'light.strip' && (o.params.effect ?? 'solid') !== 'solid') continue;
       c.add(new THREE.Color(typeof o.params.lightColor === 'string' ? o.params.lightColor : '#fff1dc').multiplyScalar(w));
     }
   }
   const perM2 = area > 0 ? watts / area : 0;
   hemi.intensity = Math.min(1.6, 0.04 + perM2 * 0.09);
+  fill = watts > 0 ? { base: c.clone(), watts } : null;
   if (watts > 0) { c.multiplyScalar(1 / watts); hemi.color.copy(c); hemi.groundColor.copy(c).multiplyScalar(0.55); }
   litNote.value = watts > 0 ? `${Math.round(watts)} W on · ${perM2.toFixed(1)} W/m²` : 'All lights off';
 }
@@ -205,7 +211,7 @@ function build() {
   scene.background = new THREE.Color(isNight ? 0x0a0b10 : 0xcfdae3);
   scene.remove(content);
   content.traverse((x) => { if (x instanceof THREE.Mesh) x.geometry.dispose(); });
-  content = new THREE.Group(); spinners = [];
+  content = new THREE.Group(); spinners = []; fill = null;
   const h = st.home;
   if (h) {
     const rooms = whole.value && st.level ? placeLevel(h, st.level.id) : st.room ? [placeRoom(h, { ...st.room, place: { x: 0, y: 0, rot: 0 } })] : [];
@@ -314,7 +320,14 @@ onMounted(() => {
   let last = performance.now();
   const loop = (t: number) => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    for (const s of spinners) { if (s.userData.tick) s.userData.tick(t / 1000); else s.rotation.y += dt * 8; } // fans turn; addressable strips run their effect
+    let live = false;
+    if (fill) mix.copy(fill.base);
+    for (const s of spinners) {
+      if (!s.userData.tick) { s.rotation.y += dt * 8; continue; } // fans turn
+      s.userData.tick(t / 1000); // addressable strips run their effect...
+      if (fill && s.userData.avg) { mix.add(tmpC.copy(s.userData.avg).multiplyScalar(s.userData.watts)); live = true; }
+    }
+    if (live && fill) { mix.multiplyScalar(1 / fill.watts); hemi.color.copy(mix); hemi.groundColor.copy(mix).multiplyScalar(0.55); } // ...and tint the room's glow
     controls.update();
     renderer!.render(scene, camera);
     raf = requestAnimationFrame(loop);
