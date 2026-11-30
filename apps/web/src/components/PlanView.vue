@@ -295,6 +295,44 @@ const labels = computed(() => {
   }
   return out;
 });
+/*
+ * A picture of exactly what the plan shows, without the buttons: the SVG with its styles written
+ * in (they live in this component's stylesheet), drawn onto a canvas at 2-3× the screen.
+ */
+const PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'paint-order', 'text-anchor', 'display', 'visibility'];
+async function exportPlan() {
+  const src = svg.value;
+  if (!src) return;
+  const copy = src.cloneNode(true) as SVGSVGElement;
+  const a = [src, ...src.querySelectorAll('*')], b = [copy, ...copy.querySelectorAll('*')];
+  a.forEach((el, i) => {
+    const cs = getComputedStyle(el), to = b[i] as SVGElement;
+    to.setAttribute('style', PROPS.map((k) => `${k}:${cs.getPropertyValue(k)}`).join(';'));
+    to.removeAttribute('class');
+  });
+  copy.querySelectorAll('[data-pt], [data-mid]').forEach((x) => x.remove()); // editing handles stay out
+  const w = size.value.w, h = size.value.h, k = Math.max(2, devicePixelRatio * 1.5);
+  copy.setAttribute('width', String(w)); copy.setAttribute('height', String(h));
+  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const bg = getComputedStyle(box.value!).backgroundColor || '#fff';
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: 'image/svg+xml' }));
+  const img = new Image();
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d')!;
+  g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  c.toBlob((blob) => {
+    if (!blob) return;
+    const l = document.createElement('a');
+    l.href = URL.createObjectURL(blob);
+    l.download = `${st.home?.name ?? 'naksha'} - ${st.room?.name ?? 'plan'} plan.png`.replace(/[\\/:*?"<>|]/g, '');
+    l.click();
+    setTimeout(() => URL.revokeObjectURL(l.href), 5000);
+  }, 'image/png');
+}
 defineExpose({ fit, zoomBy });
 </script>
 
@@ -389,6 +427,7 @@ defineExpose({ fit, zoomBy });
       <button aria-label="Zoom out" @click="zoomBy(1 / 1.4)">−</button>
       <button aria-label="Fit" @click="fit">Fit</button>
     </div>
+    <button class="expb" title="Save this view as a picture" aria-label="Save this view as a picture" @click="exportPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></svg></button>
     <div v-if="mode !== 'select'" class="hint">
       <template v-if="mode === 'place'"><b>Tap where it goes.</b> Then type its distance from two walls.</template>
       <template v-else><b>Draw the outline in one stroke</b>, then lift. Rough is fine; walls snap to 90°.</template>
@@ -444,6 +483,8 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: non
 .lead { stroke: var(--mut); opacity: .55; } .co.on .lead { stroke: var(--blue); opacity: 1; }
 .leadot { fill: var(--mut); opacity: .7; } .co.on .leadot { fill: var(--blue); opacity: 1; }
 .stroke { fill: none; stroke: var(--blue); stroke-linecap: round; stroke-linejoin: round; }
+.expb { position: absolute; right: 8px; bottom: 8px; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.expb svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .zm { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
 .zm button { min-width: 38px; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: 600 15px Inter, sans-serif; cursor: pointer; }
 .hint { position: absolute; inset: auto 0 0 0; padding: 10px 14px; font-size: 13px; color: var(--mut); text-align: center; pointer-events: none; background: color-mix(in srgb, var(--paper) 85%, transparent); }

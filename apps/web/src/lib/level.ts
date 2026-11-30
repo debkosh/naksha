@@ -5,7 +5,7 @@ import { ceilingOf, layout, pose, rotate, roomView, solve, toWorld, type Project
 export interface PlacedRoom {
   room: Room;
   outline: Pt[];
-  walls: { a: Pt; b: Pt; inward: Pt; pieces: { a: Pt; b: Pt; kind: string; top?: number; sill?: number }[] }[];
+  walls: { id: string; a: Pt; b: Pt; inward: Pt; pieces: { a: Pt; b: Pt; kind: string; top?: number; sill?: number }[] }[];
   objects: { id: string; name: string; def: string; /** Unit vector in the item's own frame pointing away from the wall it's anchored nearest to. */ front: Pt; params: Record<string, unknown>; local: Shape; zones: Record<string, Shape>; foot: WorldShape; tags: string[]; heightMm: number; elevMm: number; symbol?: string; rot: number; centre: Pt; /** A line item's points, relative to its centre. */ path?: { pts: Pt[]; closed?: boolean } }[];
   ceilingMm: number;
   areaM2: number;
@@ -32,7 +32,7 @@ export function placeRoom(p: Project, room: Room): PlacedRoom {
       t += len;
       return pc;
     }) : [{ a: T(w.start), b: T(w.end), kind: 'wall' }];
-    return { a: T(w.start), b: T(w.end), inward: N(w.inward), pieces };
+    return { id: w.id, a: T(w.start), b: T(w.end), inward: N(w.inward), pieces };
   });
   const objects = v.objects.flatMap((o) => {
     const ps = pose(o, v, L);

@@ -6,6 +6,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { useStore } from '../lib/store';
 import { placeLevel, placeRoom, type PlacedRoom } from '../lib/level';
 import { buildItem } from '../lib/models';
+import { cornerOf } from '../lib/plan';
 
 /*
  * 3D from the same model. Day: the room has a ceiling (seen only from inside, so you can
@@ -41,7 +42,18 @@ const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfd8e6, transparent: 
 
 /** Light colours a tap cycles through. */
 
+/* walls the user made see-through, per home, kept on this device */
+const seeKey = () => `naksha.see.${st.homeId ?? ''}`;
+const readSee = () => { try { return new Set<string>(JSON.parse(localStorage.getItem(seeKey()) ?? '[]')); } catch { return new Set<string>(); } };
+const see = ref(readSee());
+function setSee(ids: Set<string>) { see.value = ids; try { localStorage.setItem(seeKey(), JSON.stringify([...ids])); } catch { /* private mode */ } build(); }
+const seeMat = new THREE.MeshStandardMaterial({ color: 0xf2eee7, roughness: 0.9, transparent: true, opacity: 0.12, depthWrite: false });
+/** The wall picked in 3D (to make it see-through), with its name. */
+const pickedWall = ref<{ id: string; name: string } | null>(null);
+let wallNow = '', wallName = '';
 function slab(a: { x: number; y: number }, b: { x: number; y: number }, z0: number, z1: number, thick: number, out: { x: number; y: number }, mat: THREE.Material, shadow = true) {
+  const clear = !!wallNow && see.value.has(wallNow);
+  if (clear && mat === wallMat) { mat = seeMat; shadow = false; }
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   if (len < 1 || z1 - z0 < 1) return;
   const m = new THREE.Mesh(new THREE.BoxGeometry(len * M, (z1 - z0) * M, thick * M), mat);
@@ -51,6 +63,8 @@ function slab(a: { x: number; y: number }, b: { x: number; y: number }, z0: numb
   m.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
   m.castShadow = shadow; m.receiveShadow = shadow;
   m.userData.wall = true;
+  m.userData.wallId = wallNow; m.userData.wallName = wallName; m.userData.clear = clear;
+  if (pickedWall.value?.id === wallNow && wallNow) content.add(new THREE.BoxHelper(m, 0x1b5fd0));
   content.add(m);
 }
 
@@ -81,8 +95,9 @@ function addRoom(r: PlacedRoom) {
       if (j === k - 1) pc.b = { x: pc.b.x + d.x * endExt, y: pc.b.y + d.y * endExt };
     });
   });
-  for (const w of r.walls) {
+  for (const [i, w] of r.walls.entries()) {
     const out = { x: -w.inward.x, y: -w.inward.y };
+    wallNow = w.id; wallName = `${whole.value ? r.room.name + ', ' : ''}wall ${cornerOf(i)}–${cornerOf((i + 1) % n)}`;
     for (const p of w.pieces) {
       const top = p.top ?? 2130;
       if (p.kind === 'wall') slab(p.a, p.b, 0, H, T, out, wallMat);
@@ -90,6 +105,7 @@ function addRoom(r: PlacedRoom) {
       else slab(p.a, p.b, top, H, T, out, wallMat); // doors and openings: wall above
     }
   }
+  wallNow = ''; wallName = '';
   placeOf = { ...r.room.place };
   for (const o of r.objects) addItem(o, H);
 }
@@ -250,10 +266,40 @@ function itemAt(e: PointerEvent): { g: THREE.Object3D; point: THREE.Vector3 } | 
     let o: THREE.Object3D | null = hit.object;
     while (o && !o.userData.itemId) o = o.parent;
     if (o) return { g: o, point: hit.point };
-    if (hit.object.userData.wall) return null; // a wall is in the way
+    if (hit.object.userData.wall && !hit.object.userData.clear) return null; // a wall is in the way (a see-through one isn't)
   }
   return null;
 }
+function wallAt(e: PointerEvent): THREE.Object3D | null {
+  aim(e);
+  for (const hit of ray.intersectObjects(content.children, true)) if (hit.object.userData.wallId) return hit.object;
+  return null;
+}
+function toggleSee() {
+  const w = pickedWall.value;
+  if (!w) return;
+  const ids = new Set(see.value);
+  if (ids.has(w.id)) ids.delete(w.id); else ids.add(w.id);
+  setSee(ids);
+}
+
+/* a picture of exactly what the view shows, at twice the screen's sharpness, without the buttons */
+function exportImage() {
+  if (!renderer) return;
+  const helpers: THREE.Object3D[] = [];
+  content.traverse((x) => { if (x instanceof THREE.BoxHelper && x.visible) { x.visible = false; helpers.push(x); } });
+  const pr = renderer.getPixelRatio();
+  renderer.setPixelRatio(Math.max(2, pr * 1.5));
+  const r = renderer.domElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  renderer.render(scene, camera);
+  renderer.domElement.toBlob((b) => {
+    if (b) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(st.home?.name ?? 'naksha')} - ${whole.value ? st.level?.name : st.room?.name ?? ''} 3D.png`.replace(/[\\/:*?"<>|]/g, ''); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  }, 'image/png');
+  renderer.setPixelRatio(pr); renderer.setSize(r.width, r.height, false);
+  for (const h of helpers) h.visible = true;
+}
+
 function onDown(e: PointerEvent) {
   downAt = { x: e.clientX, y: e.clientY };
   if (!moving.value) return; // camera mode: OrbitControls has the drag
@@ -288,8 +334,13 @@ function onUp(e: PointerEvent) {
   // a tap selects an item (its panel changes it); a tap on nothing lets go of the selection
   const it = itemAt(e);
   emit('select', it ? (it.g.userData.itemId as string) : null);
+  // no item: a tap on a wall picks it (to make it see-through); anywhere else lets go
+  const w = it ? null : wallAt(e);
+  const next = w ? { id: w.userData.wallId as string, name: w.userData.wallName as string } : null;
+  if (next?.id !== pickedWall.value?.id) { pickedWall.value = next; build(); }
 }
 watch([night, moving], flash);
+watch(() => st.homeId, () => { see.value = readSee(); pickedWall.value = null; });
 onMounted(() => {
   flash();
   const el = host.value!;
@@ -353,6 +404,13 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
       </button>
     </div>
     <div v-if="night && litNote" class="watts">{{ litNote }}</div>
+    <div class="exp"><button class="ic" title="Save this view as a picture" aria-label="Save this view as a picture" @click="exportImage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></svg></button></div>
+    <div v-if="pickedWall" class="wallbar">
+      <b>{{ pickedWall.name }}</b>
+      <label class="sw"><input type="checkbox" :checked="see.has(pickedWall.id)" @change="toggleSee" /> See-through</label>
+      <button v-if="see.size" class="lnk" @click="setSee(new Set())">All solid</button>
+      <button class="x" aria-label="Close" @click="pickedWall = null; build()">×</button>
+    </div>
     <div class="msg" :class="{ gone: !showMsg }">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : moving ? 'Moving items: drag one to move it. The camera is locked.' : night ? 'Night: only the room’s own lights. Tap a light to change it.' : 'Drag to look around · tap an item to change it' }}</div>
   </div>
 </template>
@@ -367,6 +425,13 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
 .ic[aria-pressed=true] { background: var(--blue); color: #fff; }
 /* narrow screens: the tools run down the right edge, clear of the view switch */
 @media (max-width: 479px) { .tb { flex-direction: column; } .ic { width: 38px; height: 38px; } }
+.exp { position: absolute; right: 8px; bottom: 8px; z-index: 2; background: var(--paper); border: 1px solid var(--line); border-radius: 11px; padding: 2px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.wallbar { position: absolute; left: 8px; bottom: 8px; right: 56px; z-index: 3; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--paper); color: var(--ink); border: 1px solid var(--blue); border-radius: 11px; padding: 6px 8px 6px 12px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.16); }
+.wallbar b { font-weight: 600; }
+.wallbar .sw { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
+.wallbar .sw input { width: 20px; height: 20px; accent-color: var(--blue); }
+.wallbar .lnk { border: 0; background: none; color: var(--blue); font: inherit; cursor: pointer; min-height: 36px; }
+.wallbar .x { margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 9px; background: var(--grid); font-size: 20px; cursor: pointer; }
 .watts { position: absolute; left: 8px; top: 52px; z-index: 2; background: rgba(20, 18, 16, .7); color: #f1ece4; padding: 3px 9px; border-radius: 8px; font-size: 12px; pointer-events: none; }
 .v3.moving { outline: 2px solid var(--blue); outline-offset: -2px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper); }
