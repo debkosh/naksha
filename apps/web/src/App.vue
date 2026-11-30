@@ -344,18 +344,17 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .badge { color: var(--red); }
 .empty { padding: 40px 16px; text-align: center; color: var(--mut); border: 1px dashed var(--line); border-radius: 14px; height: 100%; }
 .note { font-size: 12px; color: var(--mut); }
-.fig.pinned { position: fixed; z-index: 14; left: 0; right: 0; top: 0; bottom: var(--sheet-h); height: auto; min-height: 0; padding: 8px 8px 22px; background: var(--bg); }
-.fig.pinned > :deep(*:first-child) { border-radius: 14px; }
+/* the item sheet comes over the view; the view itself never moves or resizes */
 .fig.pinned :deep(.msg) { display: none; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: 90vw; }
 @media (max-width: 999px) {
   /* a phone is an app: the page never scrolls. Header, the view, then a bottom bar; panels open in a drawer between them */
   .wrap { height: 100dvh; padding: 6px 10px 0; display: flex; flex-direction: column; overflow: hidden; }
-  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 6px; }
+  .main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 6px; }
   .left { flex: 1; min-height: 0; display: flex; }
   .fig { flex: 1; height: auto; min-height: 0; margin: 0; }
   .fig > :deep(*) { min-height: 0; }
-  .right { flex: 0 1 auto; max-height: 46%; overflow-y: auto; overscroll-behavior: contain; margin: 6px -10px 0; padding: 0 12px 8px; background: var(--bg); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+  .right { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; max-height: 52%; overflow-y: auto; overscroll-behavior: contain; margin: 0 -10px; padding: 0 12px 8px; background: var(--bg); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 20px rgba(0,0,0,.14); }
   .right .tabs, .right .store { display: none; }
   .grab { display: flex; position: sticky; top: 0; z-index: 2; width: 100%; height: 22px; border: 0; background: var(--bg); align-items: center; justify-content: center; cursor: pointer; }
   .grab i { width: 40px; height: 4px; border-radius: 4px; background: var(--line); }
@@ -374,8 +373,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 @media (max-width: 999px) and (orientation: landscape) and (max-height: 520px) {
   /* a phone on its side: the drawer and the item sheet stand at the right */
   .main { flex-direction: row; gap: 8px; }
-  .right { flex: 0 0 46%; max-height: none; margin: 0 -10px 0 0; border-radius: 16px 0 0 0; border-left: 1px solid var(--line); }
-  .fig.pinned { right: 50%; bottom: 0; padding-bottom: 8px; }
+  .right { left: auto; top: 0; width: 46%; max-height: none; margin: 0 -10px 0 0; border-radius: 16px 0 0 0; border-left: 1px solid var(--line); }
 }
 @media (min-width: 1000px) {
   .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 24px; align-items: start; }

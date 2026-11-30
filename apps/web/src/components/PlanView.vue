@@ -49,8 +49,10 @@ function zoomBy(f: number, at?: Pt) {
 }
 
 let ro: ResizeObserver | undefined;
+/** Drawn only once its real size is known, so the plan doesn't jump on load. */
+const sized = ref(false);
 onMounted(() => {
-  ro = new ResizeObserver(([e]) => { if (e) size.value = { w: e.contentRect.width || 600, h: e.contentRect.height || 400 }; });
+  ro = new ResizeObserver(([e]) => { if (e && e.contentRect.width > 0) { size.value = { w: e.contentRect.width, h: e.contentRect.height || 400 }; sized.value = true; } });
   if (box.value) ro.observe(box.value);
 });
 onBeforeUnmount(() => ro?.disconnect());
@@ -256,15 +258,6 @@ function cornerLabel(p: Pt) {
 const outline = computed(() => polyPath((model.value?.walls ?? []).map((w) => w.a)));
 const objAt = (id: string, c: Pt) => (dragAt.value?.id === id ? { x: dragAt.value.at.x - c.x, y: dragAt.value.at.y - c.y } : { x: 0, y: 0 });
 const strokePath = computed(() => stroke.value.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(''));
-/* phone: the sheet covers the bottom, so bring a newly picked item to the middle of what is left, a little closer */
-watch(() => props.phone && props.mode === 'select' ? props.selObj : null, async (id) => {
-  if (!id) return;
-  await nextTick();
-  const d = model.value?.objects.find((x) => x.o.id === id);
-  if (!d) return;
-  zoom.value = Math.max(zoom.value, 1.6);
-  pan.value = { x: d.centre.x - base.value.cx, y: d.centre.y - base.value.cy };
-});
 const ptAt = computed(() => {
   const sp = selPath.value, i = activePt.value;
   if (!sp || i == null || !sp.pts[i]) return null;
@@ -307,7 +300,7 @@ defineExpose({ fit, zoomBy });
 
 <template>
   <div ref="box" class="plan" :class="mode">
-    <svg ref="svg" :viewBox="vb.join(' ')" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel="wheel" font-family="Barlow Condensed, Arial Narrow, sans-serif">
+    <svg v-if="sized" ref="svg" :viewBox="vb.join(' ')" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel="wheel" font-family="Barlow Condensed, Arial Narrow, sans-serif">
       <template v-if="model">
         <path :d="outline" class="floor" />
         <!-- zones under everything -->

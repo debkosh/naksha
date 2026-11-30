@@ -39,6 +39,7 @@ watch(items, fill);
         <button :class="{ on: o.id === selObj, bad: st.findings.some((f) => !f.ok && (f.subject === o.id || f.other === o.id)) }" :title="o.name" @click="emit('obj', o.id)">
           <img v-if="pics[keyOf(o)]" :src="pics[keyOf(o)]" alt="" />
           <i v-else></i>
+          <b v-if="o.id === selObj" class="cur">Current</b>
           <span>{{ o.name }}</span>
         </button>
       </li>
@@ -48,14 +49,15 @@ watch(items, fill);
 
 <style scoped>
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
-.tiles { list-style: none; padding: 2px; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; max-height: 236px; overflow-y: auto; overscroll-behavior: contain; }
-.tiles button { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); padding: 3px 3px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; }
-.tiles button.on { border: 2px solid var(--blue); padding: 2px 2px 3px; background: var(--soft); }
+.tiles { list-style: none; padding: 2px; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 5px; max-height: 236px; overflow-y: auto; overscroll-behavior: contain; }
+.tiles button { position: relative; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); padding: 3px 3px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; }
+.tiles button.on { border: 2px solid var(--blue); padding: 2px 2px 3px; background: var(--soft); box-shadow: 0 0 0 2px var(--soft); }
+.cur { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); background: var(--blue); color: #fff; font-size: 9px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 1px 5px; border-radius: 5px; white-space: nowrap; }
 .tiles button.bad { border-color: var(--red); }
 .tiles img, .tiles i { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; border-radius: 7px; background: var(--bg); }
 @media (min-width: 1000px) { .tiles { max-height: 46vh; } }
 .tiles.phone { max-height: none; overflow: visible; margin: 0; }
 .none { font-size: 13px; color: var(--mut); margin: 6px 0; }
-.tiles span { font-size: 10.5px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.tiles span { font-size: 10px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 select { min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); padding: 0 6px; max-width: 100%; }
 </style>
