@@ -22,6 +22,10 @@ const night = ref(false);
 /** Move items: the camera is locked and dragging moves an item. Off: dragging moves the camera. */
 const moving = ref(false);
 const litNote = ref('');
+/* the hint shows for a few seconds when the view or a mode changes, then fades */
+const showMsg = ref(true);
+let msgT: ReturnType<typeof setTimeout> | undefined;
+const flash = () => { showMsg.value = true; clearTimeout(msgT); msgT = setTimeout(() => (showMsg.value = false), 4000); };
 let hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, framed = '';
 const noGL = ref(false);
 let renderer: THREE.WebGLRenderer | null = null, scene: THREE.Scene, camera: THREE.PerspectiveCamera, controls: OrbitControls;
@@ -279,7 +283,9 @@ function onUp(e: PointerEvent) {
   const it = itemAt(e);
   emit('select', it ? (it.g.userData.itemId as string) : null);
 }
+watch([night, moving], flash);
 onMounted(() => {
+  flash();
   const el = host.value!;
   try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch { renderer = null; noGL.value = true; return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -323,18 +329,18 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
 <template>
   <div ref="host" class="v3" :class="{ night, moving }">
     <div class="tb">
-      <button class="btn" :aria-pressed="whole" @click="whole = !whole">{{ whole ? 'Whole floor' : 'This room' }}</button>
-      <div class="seg" role="group" aria-label="Camera">
-        <button @click="frame(false)">Above</button>
-        <button title="Eye level from a corner; press again for the next corner" @click="frame(true)">Inside</button>
-      </div>
-      <button class="btn" :aria-pressed="moving" :title="moving ? 'Camera locked: drag items to move them' : 'Drag moves the camera; turn on to move items'" @click="moving = !moving">{{ moving ? '✥ Moving items' : '✥ Move items' }}</button>
-      <div class="seg" role="group" aria-label="Time of day">
-        <button :aria-pressed="!night" @click="night = false">☀ Day</button>
-        <button :aria-pressed="night" @click="night = true">☾ Night</button>
-      </div>
+      <button class="ic" :aria-pressed="whole" :title="whole ? 'Showing the whole floor' : 'Showing this room'" :aria-label="whole ? 'Whole floor' : 'This room'" @click="whole = !whole">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><template v-if="whole"><rect x="3" y="4" width="8" height="7" /><rect x="13" y="4" width="8" height="7" /><rect x="3" y="13" width="18" height="7" /></template><rect v-else x="4" y="5" width="16" height="14" /></svg>
+      </button>
+      <button class="ic" title="Look from above" aria-label="Look from above" @click="frame(false)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5z" /><path d="M3 14l9 5 9-5" /></svg></button>
+      <button class="ic" title="Eye level from a corner; press again for the next corner" aria-label="Look from inside" @click="frame(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button>
+      <button class="ic" :aria-pressed="moving" :title="moving ? 'Moving items: the camera is locked' : 'Move items (locks the camera)'" aria-label="Move items" @click="moving = !moving"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" /><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /></svg></button>
+      <button class="ic" :aria-pressed="night" :title="night ? 'Night: the room’s own lights' : 'Day: sunlight'" :aria-label="night ? 'Night' : 'Day'" @click="night = !night">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path v-if="night" d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" /><template v-else><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></template></svg>
+      </button>
     </div>
-    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? `Night: only the room’s own lights${litNote ? ' · ' + litNote : ''}. Tap a light to change it.` : 'Day: sunlight comes in through the openings. Drag to look around; tap an item to change it. Turn on Move items to drag things.' }}</div>
+    <div v-if="night && litNote" class="watts">{{ litNote }}</div>
+    <div class="msg" :class="{ gone: !showMsg }">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : moving ? 'Moving items: drag one to move it. The camera is locked.' : night ? 'Night: only the room’s own lights. Tap a light to change it.' : 'Drag to look around · tap an item to change it' }}</div>
   </div>
 </template>
 
@@ -342,12 +348,16 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
 .v3 { position: relative; height: 100%; min-height: 320px; border-radius: 14px; overflow: hidden; background: #cfdae3; border: 1px solid var(--line); }
 .v3.night { background: #0a0b10; }
 .v3 :deep(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
-.tb { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
-.tb .btn[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.tb { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 2; background: var(--paper); border: 1px solid var(--line); border-radius: 11px; padding: 2px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.ic { width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ic[aria-pressed=true] { background: var(--blue); color: #fff; }
+.watts { position: absolute; left: 8px; top: 52px; z-index: 2; background: rgba(20, 18, 16, .7); color: #f1ece4; padding: 3px 9px; border-radius: 8px; font-size: 12px; pointer-events: none; }
 .v3.moving { outline: 2px solid var(--blue); outline-offset: -2px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper); }
 .seg button { border: 0; background: none; color: var(--ink); padding: 0 12px; min-height: 36px; cursor: pointer; font: 600 13px Inter, sans-serif; }
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
-.msg { position: absolute; inset: auto 0 0 0; padding: 8px; color: #333; font-size: 12px; text-align: center; pointer-events: none; background: rgba(255, 255, 255, .55); }
-.v3.night .msg { color: #ddd; background: rgba(0, 0, 0, .4); }
+.msg { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 8px; color: #333; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; background: rgba(255, 255, 255, .75); transition: opacity .6s; }
+.msg.gone { opacity: 0; }
+.v3.night .msg { color: #ddd; background: rgba(0, 0, 0, .55); }
 </style>

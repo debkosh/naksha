@@ -115,7 +115,7 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: non
 .room.on .fl { stroke: var(--blue); }
 .gapline { stroke: var(--fill); }
 .nm { fill: var(--ink); pointer-events: none; } .ar { fill: var(--mut); pointer-events: none; }
-.tb { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tb { position: absolute; top: 52px; left: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .th { font-size: 13px; color: var(--mut); background: var(--paper); padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); }
 .th input { width: 4.5em; min-height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
 .msg { position: absolute; inset: auto 0 0 0; padding: 8px 12px; font-size: 13px; color: var(--mut); text-align: center; pointer-events: none; }

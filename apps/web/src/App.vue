@@ -157,6 +157,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           <button :disabled="!st.home" @click="renameHome">Rename home</button>
           <button :disabled="!st.home" class="warn" @click="deleteHome">Delete home</button>
           <button @click="dialog = 'data'">Export / import</button>
+          <label class="unitrow" @click.stop><span>Units</span><select class="unit" :value="st.unit" aria-label="Units" @change="setUnit"><option v-for="u in UNITS" :key="u" :value="u">{{ UNIT_LABEL[u] }}</option></select></label>
           <div class="scale" @click.stop>
             <span>Interface size</span>
             <button aria-label="Smaller" :disabled="uiScale === STEPS[0]" @click="stepScale(-1)">A−</button>
@@ -168,8 +169,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
       <span class="sp"></span>
       <button class="btn" :disabled="!st.canUndo" aria-label="Undo" title="Undo (Ctrl+Z)" @click="st.undo()">↶</button>
       <button class="btn" :disabled="!st.canRedo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" @click="st.redo()">↷</button>
-      <select class="unit" :value="st.unit" aria-label="Units" @change="setUnit"><option v-for="u in UNITS" :key="u" :value="u">{{ UNIT_LABEL[u] }}</option></select>
-      <button class="btn sync" :title="st.syncState.error ?? ''" @click="dialog = 'sync'"><i :class="syncDot"></i>{{ syncLabel }}</button>
+      <button class="btn sync" :title="st.syncState.error || syncLabel" :aria-label="syncLabel" @click="dialog = 'sync'"><i :class="syncDot"></i><span class="lbl">{{ syncLabel }}</span></button>
     </header>
 
     <p v-if="st.linkError" class="banner err">{{ st.linkError }} <button class="link" @click="st.linkError = ''">Dismiss</button></p>
@@ -179,24 +179,38 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
       <button class="btn" @click="st.closeTransient(st.home.id)">Close</button>
     </p>
     <template v-if="st.home">
-      <nav class="floors">
-        <button v-for="l in st.levels" :key="l.id" class="chip" :aria-pressed="l.id === st.level?.id" @click="st.select(st.homeId, l.id)" @dblclick="renameFloor">{{ l.name }}</button>
-        <button class="chip add" @click="newFloor">+ Floor</button>
-        <details v-if="st.level" class="menu"><summary class="chip" aria-label="Floor menu">⋯</summary><div class="pop" @click="closeMenus"><button @click="renameFloor">Rename floor</button><button class="warn" @click="deleteFloor">Delete floor</button></div></details>
-      </nav>
-      <nav class="rooms">
-        <button v-for="r in st.rooms" :key="r.id" class="chip room" :aria-pressed="r.id === st.room?.id" @click="st.select(st.homeId, st.levelId, r.id); selWall = selObj = null">{{ r.name }}</button>
-        <button class="chip add" @click="dialog = 'room'">+ Room</button>
+      <nav class="where">
+        <div class="chips">
+          <button v-for="l in st.levels" :key="l.id" class="chip fl" :aria-pressed="l.id === st.level?.id" @click="st.select(st.homeId, l.id)" @dblclick="renameFloor">{{ l.name }}</button>
+          <i class="sepv"></i>
+          <button v-for="r in st.rooms" :key="r.id" class="chip room" :aria-pressed="r.id === st.room?.id" @click="st.select(st.homeId, st.levelId, r.id); selWall = selObj = null">{{ r.name }}</button>
+        </div>
+        <details class="menu"><summary class="chip add" aria-label="Add a room or floor">+</summary><div class="pop end" @click="closeMenus"><button @click="dialog = 'room'">New room</button><button @click="newFloor">New floor</button></div></details>
+        <details class="menu"><summary class="chip" aria-label="Room and floor menu">⋯</summary><div class="pop end" @click="closeMenus">
+          <template v-if="st.room">
+            <small>{{ st.room.name }}</small>
+            <button @click="renameRoom">Rename room</button>
+            <button v-if="!locked" @click="redraw">Redraw outline</button>
+            <button @click="setLocked(!locked)">{{ locked ? 'Unlock layout' : 'Layout done (lock walls)' }}</button>
+            <button @click="addCoveLights">Add cove lighting</button>
+            <button class="warn" @click="deleteRoom">Delete room</button>
+          </template>
+          <template v-if="st.level">
+            <small>{{ st.level.name }}</small>
+            <button @click="renameFloor">Rename floor</button>
+            <button class="warn" @click="deleteFloor">Delete floor</button>
+          </template>
+        </div></details>
       </nav>
 
       <div class="main">
         <section class="left">
-          <div class="views" role="group" aria-label="View">
-            <button :aria-pressed="st.view === 'plan'" @click="st.view = 'plan'">Plan</button>
-            <button :aria-pressed="st.view === 'floor'" @click="st.view = 'floor'">Floor</button>
-            <button :aria-pressed="st.view === '3d'" @click="st.view = '3d'">3D</button>
-          </div>
           <div class="fig" :class="{ pinned: sheet }">
+            <div v-show="!sheet" class="views" role="group" aria-label="View">
+              <button :aria-pressed="st.view === 'plan'" @click="st.view = 'plan'">Plan</button>
+              <button :aria-pressed="st.view === 'floor'" @click="st.view = 'floor'">Floor</button>
+              <button :aria-pressed="st.view === '3d'" @click="st.view = '3d'">3D</button>
+            </div>
             <template v-if="st.view === 'plan'">
               <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" :no-bar="phone" :can-rotate="rotations.length > 1" @act="itemAct" @wall="(id) => { selWall = id; if (id && !locked) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" @path="(id, pts) => st.edit((p) => setPath(p, id, registry, pts))" />
               <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
@@ -211,13 +225,6 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
               <button class="btn" aria-label="Done" @click="selObj = null">✓</button>
             </div>
             <div v-if="mode !== 'select'" class="modebar"><b>{{ mode === 'place' ? 'Placing an item' : drawing ? `Drawing ${drawing.name}` : 'Redrawing the outline' }}</b><button class="btn" @click="cancelMode">Cancel</button></div>
-          </div>
-          <div v-if="st.room && st.view === 'plan'" class="acts">
-            <button class="btn" @click="renameRoom">Rename room</button>
-            <button v-if="!locked" class="btn" @click="redraw">Redraw outline</button>
-            <button class="btn" :aria-pressed="locked" @click="setLocked(!locked)">{{ locked ? '🔒 Layout done' : 'Layout done' }}</button>
-            <button class="btn" @click="addCoveLights">+ Cove lighting</button>
-            <button class="btn warn" @click="deleteRoom">Delete room</button>
           </div>
         </section>
         <aside v-if="st.room" class="right">
@@ -256,6 +263,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .sp { flex: 1; }
 .unit { min-height: 38px; }
 .sync i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--mut); }
+@media (max-width: 599px) { .sync .lbl { display: none; } .sync i { margin: 0; width: 10px; height: 10px; } .top .btn { min-height: 36px; padding: 0 10px; } .top { flex-wrap: nowrap; gap: 6px; } .home { max-width: 52vw; font-size: 20px; } }
 .sync i.ok { background: #3f9a3a; } .sync i.busy { background: var(--blue); } .sync i.err { background: var(--red); }
 .menu { position: relative; } .menu summary { list-style: none; cursor: pointer; } .menu summary::-webkit-details-marker { display: none; }
 .pop { position: absolute; z-index: 10; top: 110%; left: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: grid; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
@@ -266,17 +274,27 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .pop .scale button { padding: 6px 8px; border: 1px solid var(--line); text-align: center; min-width: 38px; font-weight: 600; }
 .pop .scale .pct { border: 0; font-weight: 500; min-width: 48px; }
 .pop .scale button:disabled { opacity: .4; } .pop .warn { color: var(--red); }
-.floors, .rooms { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; align-items: center; }
+.where { display: flex; gap: 6px; align-items: center; margin: 6px 0 0; }
+.where .chips { flex: 1; display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.where .chips::-webkit-scrollbar { display: none; }
+.where .chip { flex-shrink: 0; min-height: 32px; padding: 3px 12px; }
+.where .menu summary.chip { min-width: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 3px 8px; font-weight: 700; }
+.sepv { flex-shrink: 0; width: 1px; height: 20px; background: var(--line); }
+.pop.end { left: auto; right: 0; }
+.pop small { padding: 6px 10px 2px; color: var(--mut); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.unitrow { display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 10px; border-top: 1px solid var(--line); margin-top: 4px; }
+.unitrow span { flex: 1; font-size: 13px; color: var(--mut); }
+.unitrow select { min-height: 32px; }
 .chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 5px 12px; min-height: 34px; cursor: pointer; font: inherit; font-size: 14px; }
 .chip[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .chip.room[aria-pressed=true] { background: var(--blue); border-color: var(--blue); }
 .chip.add { color: var(--blue); border-style: dashed; }
-.floors .chip { font-weight: 600; }
+.where .chip.fl { font-weight: 600; }
 .main { margin-top: 10px; }
-.views { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
-.views button { min-height: 36px; padding: 0 16px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; font-weight: 600; }
+.views { position: absolute; z-index: 4; top: 8px; left: 8px; display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.views button { min-height: 34px; padding: 0 12px; font-size: 13px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; font-weight: 600; }
 .views button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
-.fig { position: relative; height: min(64vh, 560px); min-height: 320px; }
+.fig { position: relative; height: calc(100dvh - 112px); min-height: 320px; margin-top: 8px; }
 .modebar { position: absolute; left: 8px; bottom: 44px; display: flex; gap: 8px; align-items: center; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
 .bar3d { position: absolute; left: 8px; bottom: 44px; z-index: 3; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; max-width: calc(100% - 16px); }
 .bar3d b { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -305,7 +323,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 @media (min-width: 1000px) {
   .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 24px; align-items: start; }
   .left { position: sticky; top: 10px; }
-  .fig { height: calc(100vh - 230px); }
+  .fig { height: calc(100vh - 140px); }
   .right { max-height: calc(100vh - 140px); overflow: auto; padding-right: 4px; }
 }
 </style>
