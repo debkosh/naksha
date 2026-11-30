@@ -11,6 +11,7 @@ import ItemSheet from './components/ItemSheet.vue';
 import ItemPicker from './components/ItemPicker.vue';
 import { catalogue, registry } from './lib/defs';
 import { STEPS, setScale, stepScale, uiScale } from './lib/uiscale';
+import { release, reloadNow, updateReady } from './lib/update';
 import SnapshotsPanel from './components/SnapshotsPanel.vue';
 import SyncDialog from './components/SyncDialog.vue';
 import DataDialog from './components/DataDialog.vue';
@@ -171,6 +172,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           <button :disabled="!st.home" class="warn" @click="deleteHome">Delete home</button>
           <button @click="dialog = 'data'">Export / import</button>
           <label class="unitrow" @click.stop><span>Units</span><select class="unit" :value="st.unit" aria-label="Units" @change="setUnit"><option v-for="u in UNITS" :key="u" :value="u">{{ UNIT_LABEL[u] }}</option></select></label>
+          <small class="rel">Naksha {{ release }}</small>
           <div class="scale" @click.stop>
             <span>Interface size</span>
             <button aria-label="Smaller" :disabled="uiScale === STEPS[0]" @click="stepScale(-1)">A−</button>
@@ -279,6 +281,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
     <DataDialog v-if="dialog === 'data'" @close="dialog = null" />
     <NewRoom v-if="dialog === 'room'" @close="dialog = null" @create="createRoom" />
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+    <div v-if="updateReady" class="upd" role="status">New version ready <button @click="reloadNow">Reload now</button></div>
   </div>
 </template>
 
@@ -346,6 +349,9 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .note { font-size: 12px; color: var(--mut); }
 /* the item sheet comes over the view; the view itself never moves or resizes */
 .fig.pinned :deep(.msg) { display: none; }
+.upd { position: fixed; z-index: 31; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--paper); padding: 6px 6px 6px 14px; border-radius: 12px; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.25); white-space: nowrap; }
+.upd button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--blue); color: #fff; font-weight: 600; cursor: pointer; }
+.pop .rel { padding: 6px 10px 0; color: var(--mut); font-size: 11px; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: 90vw; }
 @media (max-width: 999px) {
   /* a phone is an app: the page never scrolls. Header, the view, then a bottom bar; panels open in a drawer between them */

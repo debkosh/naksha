@@ -1,5 +1,7 @@
 // Offline: the app shell from cache, refreshed in the background. Sync (/relay) and shared homes (/shared) always come from the network.
-const CACHE = 'naksha-v18';
+// the placeholder below becomes the release id (git commit and time) at build: every release gets a fresh cache
+const CACHE = 'naksha-__BUILD__';
+// a new release takes over at once; the page reloads itself when that is safe (src/lib/update.ts)
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg']))); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
