@@ -1,60 +1,25 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
-import { ceilingOf, formatLength, removeObject, setReading, targetKey, unitDir, updateObject, validate, type ParamDef, type ParamValue, type PlacedObject } from '@debkosh/naksha-core';
-import { useStore } from '../lib/store';
+import { computed, nextTick, ref, toRef, watch } from 'vue';
+import { formatLength, removeObject, updateObject, type PlacedObject } from '@debkosh/naksha-core';
 import { catalogue, registry } from '../lib/defs';
-import { cornerOf } from '../lib/plan';
+import { useItemEdit } from '../lib/itemEdit';
 import LenInput from './LenInput.vue';
 
-const props = defineProps<{ selObj: string | null }>();
+/* On a phone the selected item is edited in the bottom sheet (ItemSheet); here it is the list plus, on wide screens, the card. */
+const props = defineProps<{ selObj: string | null; phone?: boolean }>();
 const emit = defineEmits<{ obj: [id: string | null]; place: [def: string, preset?: string] }>();
-const st = useStore();
+const { st, sel, def, params, problems, findings, anchorRows, setParam, setPreset, rename, setOffset, setAnchorWall, fmt } = useItemEdit(toRef(props, 'selObj'));
 const u = computed(() => st.unit);
-
 const items = computed(() => st.solved?.v.objects ?? []);
-const sel = computed(() => items.value.find((o) => o.id === props.selObj) ?? null);
 const cardEl = ref<HTMLElement>();
-watch(() => props.selObj, async (id) => { if (!id) return; await nextTick(); cardEl.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
-const def = computed(() => { const o = sel.value; if (!o) return null; const id = o.def.split('@')[0]!; return registry.has(id) ? registry.get(id) : null; });
-const walls = computed(() => (st.solved?.v.walls ?? []).map((w, i, a) => ({ w, name: `${cornerOf(i)}–${cornerOf((i + 1) % a.length)}` })));
-const problems = computed(() => (sel.value && def.value ? validate(def.value, sel.value.params, { ceilingMm: ceilingOf(st.home!, sel.value.parent) }) : []));
-const findings = computed(() => st.findings.filter((f) => sel.value && (f.subject === sel.value.id || f.other === sel.value.id)));
-
-const params = computed(() => Object.entries(def.value?.params ?? {}) as [string, ParamDef][]);
-function setParam(k: string, v: ParamValue) { const o = sel.value; if (o) st.edit((p) => updateObject(p, o.id, registry, { params: { [k]: v }, preset: null })); }
-function setPreset(key: string) { const o = sel.value, d = def.value; if (o && d && key) st.edit((p) => updateObject(p, o.id, registry, { params: d.presets[key]!.params, preset: key })); }
+watch(() => props.selObj, async (id) => { if (!id || props.phone) return; await nextTick(); cardEl.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 function rotate() {
   const o = sel.value, rs = def.value?.mount?.rotations ?? [0];
   if (!o || rs.length < 2) return;
   const next = rs[(rs.indexOf(o.rot) + 1) % rs.length] as PlacedObject['rot'];
   st.edit((p) => updateObject(p, o.id, registry, { rot: next }));
 }
-function rename(name: string) { const o = sel.value; if (o && name.trim()) st.edit((p) => updateObject(p, o.id, registry, { name: name.trim() })); }
 function remove() { const o = sel.value; if (o) { st.edit((p) => removeObject(p, o.id)); emit('obj', null); } }
-
-const anchorRows = computed(() => {
-  const o = sel.value, v = st.solved?.v;
-  if (!o || !v) return [];
-  return o.anchors.map((a, i) => {
-    const m = v.readings.get(targetKey({ kind: 'offset', id: o.id, anchor: i as 0 | 1 }));
-    const other = o.anchors[1 - i]!;
-    const ow = v.walls.find((w) => w.id === other.wall);
-    const od = ow ? unitDir(ow.dir) : null;
-    const choices = walls.value.filter(({ w }) => { if (!od) return true; const d = unitDir(w.dir); return Math.abs(d.x * od.y - d.y * od.x) > 0.5; });
-    return { a, i, m: m?.valueMm ?? null, choices };
-  });
-});
-function setOffset(i: number, mm: number | null) { const o = sel.value; if (o) st.edit((p) => setReading(p, { kind: 'offset', id: o.id, anchor: i as 0 | 1 }, mm)); }
-function setAnchorWall(i: number, wall: string) {
-  const o = sel.value;
-  if (!o) return;
-  st.edit((p) => {
-    const x = p.objects.find((q) => q.id === o.id);
-    if (!x) return;
-    x.anchors[i as 0 | 1].wall = wall;
-    p.measurements = p.measurements.filter((m) => !(m.target.kind === 'offset' && m.target.id === o.id && m.target.anchor === i));
-  });
-}
 const groups = computed(() => ['fixture', 'furniture'].map((c) => ({ c, items: catalogue.filter((x) => x.category === c) })));
 function pick(e: Event) {
   const v = (e.target as HTMLSelectElement).value;
@@ -63,7 +28,6 @@ function pick(e: Event) {
   const [d, preset] = v.split('|');
   emit('place', d!, preset || undefined);
 }
-const fmt = (mm: number) => formatLength(mm, u.value, { suffix: u.value !== 'ftin' });
 </script>
 
 <template>
@@ -82,7 +46,7 @@ const fmt = (mm: number) => formatLength(mm, u.value, { suffix: u.value !== 'fti
     <ul class="list">
       <li v-for="o in items" :key="o.id" :class="{ on: o.id === selObj, bad: st.findings.some((f) => !f.ok && (f.subject === o.id || f.other === o.id)) }" @click="emit('obj', o.id === selObj ? null : o.id)">{{ o.name }}</li>
     </ul>
-    <div v-if="sel" ref="cardEl" class="card">
+    <div v-if="sel && !phone" ref="cardEl" class="card">
       <div class="row">
         <input class="name" :value="sel.name" aria-label="Name" @change="rename(($event.target as HTMLInputElement).value)" />
         <button v-if="(def?.mount?.rotations.length ?? 0) > 1" class="x" title="Rotate" aria-label="Rotate" @click="rotate">⟳</button>

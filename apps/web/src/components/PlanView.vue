@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { straighten, type Pt, type Side, type WorldShape } from '@debkosh/naksha-core';
 import { useStore } from '../lib/store';
 import { planModel, polyPath } from '../lib/plan';
 
-const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null; canRotate?: boolean }>();
+const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null; canRotate?: boolean; noBar?: boolean }>();
 const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null]; act: [what: 'rotate' | 'up' | 'down' | 'details' | 'remove' | 'duplicate'] }>();
 
 const st = useStore();
@@ -212,6 +212,15 @@ const barAt = computed(() => {
   const above = sy - bh - 10;
   return { left, top: above > 50 ? above : Math.min(sy + 60, size.value.h - bh - 6) };
 });
+/* phone: the sheet covers the bottom, so bring a newly picked item to the middle of what is left, a little closer */
+watch(() => props.noBar && props.mode === 'select' ? props.selObj : null, async (id) => {
+  if (!id) return;
+  await nextTick();
+  const d = model.value?.objects.find((x) => x.o.id === id);
+  if (!d) return;
+  zoom.value = Math.max(zoom.value, 1.6);
+  pan.value = { x: d.centre.x - base.value.cx, y: d.centre.y - base.value.cy };
+});
 defineExpose({ fit, zoomBy });
 </script>
 
@@ -268,7 +277,7 @@ defineExpose({ fit, zoomBy });
       </template>
       <path v-if="stroke.length" :d="strokePath" class="stroke" :stroke-width="3 * upx" />
     </svg>
-    <div v-if="barAt" class="bar" :style="{ left: barAt.left + 'px', top: barAt.top + 'px' }" @pointerdown.stop>
+    <div v-if="barAt && !noBar" class="bar" :style="{ left: barAt.left + 'px', top: barAt.top + 'px' }" @pointerdown.stop>
       <button v-if="canRotate" title="Rotate" aria-label="Rotate" @click="emit('act', 'rotate')">⟳</button>
       <button title="Bring up a layer" aria-label="Bring up a layer" @click="emit('act', 'up')">⬆</button>
       <button title="Send down a layer" aria-label="Send down a layer" @click="emit('act', 'down')">⬇</button>

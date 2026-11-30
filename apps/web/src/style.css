@@ -17,3 +17,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 select.btn { padding: 0 8px; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 select { min-height: 36px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+
+/* phone item editing: fixed sheet at the bottom, the view fills the rest, no page scroll */
+:root { --sheet-h: min(430px, 60dvh); }
+html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: none; }

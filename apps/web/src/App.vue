@@ -8,6 +8,7 @@ import FloorView from './components/FloorView.vue';
 const View3D = defineAsyncComponent(() => import('./components/View3D.vue'));
 import WallsPanel from './components/WallsPanel.vue';
 import ItemsPanel from './components/ItemsPanel.vue';
+import ItemSheet from './components/ItemSheet.vue';
 import SnapshotsPanel from './components/SnapshotsPanel.vue';
 import SyncDialog from './components/SyncDialog.vue';
 import DataDialog from './components/DataDialog.vue';
@@ -23,6 +24,12 @@ const drawing = ref<{ name: string } | null>(null);
 const tab = ref<'walls' | 'items'>('walls');
 const dialog = ref<'sync' | 'data' | 'room' | null>(null);
 const toast = ref('');
+/* phones: an item is edited in a bottom sheet with the view pinned above it, and the page does not scroll */
+const mq = matchMedia('(max-width: 999px)');
+const phone = ref(mq.matches);
+mq.addEventListener('change', () => (phone.value = mq.matches));
+const sheet = computed(() => phone.value && !!selObj.value && mode.value === 'select' && st.view !== 'floor');
+watch(sheet, (on) => document.documentElement.classList.toggle('sheet-open', on), { immediate: true });
 const UNIT_LABEL: Record<Unit, string> = { mm: 'mm', cm: 'cm', m: 'm', in: 'in', ftin: 'ft · in' };
 
 function closeMenus(e: Event) { (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open'); }
@@ -182,14 +189,14 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
             <button :aria-pressed="st.view === 'floor'" @click="st.view = 'floor'">Floor</button>
             <button :aria-pressed="st.view === '3d'" @click="st.view = '3d'">3D</button>
           </div>
-          <div class="fig">
+          <div class="fig" :class="{ pinned: sheet }">
             <template v-if="st.view === 'plan'">
-              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" :can-rotate="rotations.length > 1" @act="itemAct" @wall="(id) => { selWall = id; if (id && !locked) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" />
+              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" :no-bar="phone" :can-rotate="rotations.length > 1" @act="itemAct" @wall="(id) => { selWall = id; if (id && !locked) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" />
               <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
             </template>
             <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
             <View3D v-else :sel-obj="selObj" @select="(id) => { selObj = id; if (id) tab = 'items'; }" @move="(id, at) => { moveItem(id, at); }" />
-            <div v-if="st.view === '3d' && selItem" class="bar3d">
+            <div v-if="st.view === '3d' && selItem && !phone" class="bar3d">
               <b>{{ selItem.name }}</b>
               <button v-if="rotations.length > 1" class="btn" @click="rotateSel">⟳ Rotate</button>
               <button class="btn" @click="details">Sizes &amp; colour</button>
@@ -217,7 +224,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           </template>
           <template v-else>
             <SnapshotsPanel @say="say" />
-            <ItemsPanel :sel-obj="selObj" @obj="(id) => (selObj = id)" @place="startPlace" />
+            <ItemsPanel :sel-obj="selObj" :phone="phone" @obj="(id) => (selObj = id)" @place="startPlace" />
           </template>
           <p class="note store">Saved on this device{{ st.syncCfg ? ' and synced' : '' }}.</p>
         </aside>
@@ -225,6 +232,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
     </template>
     <div v-else class="empty"><p>No homes yet.</p><button class="btn pri" @click="newHome">+ New home</button> <button class="btn" @click="st.importSample()">Open the sample</button></div>
 
+    <ItemSheet v-if="sheet" :sel-obj="selObj" :can-rotate="rotations.length > 1" @act="itemAct" @obj="(id) => (selObj = id)" />
     <SyncDialog v-if="dialog === 'sync'" @close="dialog = null" />
     <DataDialog v-if="dialog === 'data'" @close="dialog = null" />
     <NewRoom v-if="dialog === 'room'" @close="dialog = null" @create="createRoom" />
@@ -277,6 +285,8 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .badge { color: var(--red); }
 .empty { padding: 40px 16px; text-align: center; color: var(--mut); border: 1px dashed var(--line); border-radius: 14px; height: 100%; }
 .note { font-size: 12px; color: var(--mut); }
+.fig.pinned { position: fixed; z-index: 14; left: 0; right: 0; top: 0; bottom: var(--sheet-h); height: auto; min-height: 0; padding: 8px 8px 22px; background: var(--bg); }
+.fig.pinned > :deep(*:first-child) { border-radius: 14px; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: 90vw; }
 @media (min-width: 1000px) {
   .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 24px; align-items: start; }
