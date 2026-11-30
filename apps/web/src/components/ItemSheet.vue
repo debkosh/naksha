@@ -4,6 +4,7 @@ import { formatLength, replaceObject, type ParamDef } from '@debkosh/naksha-core
 import { catalogue, registry } from '../lib/defs';
 import { useItemEdit } from '../lib/itemEdit';
 import LenInput from './LenInput.vue';
+import ItemPicker from './ItemPicker.vue';
 
 /* Phone: the selected item's settings in a fixed bottom sheet. Nothing here scrolls the page:
    tabs pick a group, chips pick one setting, one stepper row changes it. */
@@ -71,12 +72,12 @@ const kinds = computed(() => {
   const wall = (id: string) => registry.get(id).mount?.surface === 'wall' || registry.get(id).tags.includes('strip');
   return catalogue.filter((c) => c.category === (d?.category ?? o.snapshot.tags[0]) && c.id !== cur && wall(c.id) === (d ? wall(cur) : false));
 });
-function change(e: Event) {
-  const el = e.target as HTMLSelectElement, v = el.value, o = sel.value;
-  el.value = '';
-  if (!v || !o) return;
-  const [d, preset] = v.split('|');
-  st.edit((p) => { replaceObject(p, o.id, registry, d!, { preset: preset || undefined }); });
+const changing = ref(false);
+function change(d: string, preset?: string) {
+  const o = sel.value;
+  changing.value = false;
+  if (!o) return;
+  st.edit((p) => { replaceObject(p, o.id, registry, d, { preset }); });
   tab.value = tabs.value[0]?.[0] ?? 'more'; pick.value = '';
 }
 
@@ -112,15 +113,7 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
       <button @click="emit('act', 'duplicate')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3" /></svg>Copy</button>
       <button @click="emit('act', 'up')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></svg>Up</button>
       <button @click="emit('act', 'down')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="M18 13l-6 6-6-6" /></svg>Down</button>
-      <label v-if="kinds.length" class="chg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3" /><path d="M20 16H7l3 3" /></svg>Change
-        <select aria-label="Change into" @change="change">
-          <option value="">Change into…</option>
-          <template v-for="k in kinds" :key="k.id">
-            <option :value="k.id">{{ k.name }}</option>
-            <option v-for="pr in k.presets" :key="pr.key" :value="`${k.id}|${pr.key}`">&nbsp;&nbsp;{{ pr.label }}</option>
-          </template>
-        </select>
-      </label>
+      <button v-if="kinds.length" @click="changing = true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3" /><path d="M20 16H7l3 3" /></svg>Change</button>
       <button class="warn" @click="emit('act', 'remove')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg>Remove</button>
     </div>
     <div class="tabs" role="tablist">
@@ -188,6 +181,7 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
         </ul>
       </template>
     </div>
+    <ItemPicker v-if="changing" :title="`Change ${sel.name} into`" :ids="kinds.map((k) => k.id)" @pick="change" @close="changing = false" />
   </section>
 </template>
 
@@ -199,11 +193,10 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 .title small { font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .done { min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); font-weight: 600; cursor: pointer; }
 .quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-.quick button, .quick .chg { position: relative; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 10.5px; font-weight: 500; cursor: pointer; }
+.quick button { position: relative; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 10.5px; font-weight: 500; cursor: pointer; }
 .quick button:disabled { opacity: .4; }
 .quick svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 .quick .warn { color: var(--red); }
-.chg select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .sheet.docked { position: static; height: auto; border: 1px solid var(--blue); border-radius: 12px; box-shadow: none; padding: 10px 12px; }
 .sheet.docked .body { overflow: visible; }
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--grid); border-radius: 10px; padding: 3px; gap: 3px; }
