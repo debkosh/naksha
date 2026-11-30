@@ -2,7 +2,7 @@ import { keyBetween, uuidv7, type Id, type IdFactory } from '../util/ids.js';
 import type { Mm } from '../units/index.js';
 import { FORMAT, type Anchor, type Level, type MeasureTarget, type ParamValue, type PlacedObject, type Project, type Room, type Segment, type SegmentKind, type Snapshot, type Wall } from '../schema/types.js';
 import { roomView, targetIds, targetKey } from '../model/index.js';
-import { layout, minAlong, pose, type Pt } from '../model/geometry.js';
+import { layout, minAlong, pathCentre, pathLength, pose, type Pt } from '../model/geometry.js';
 import { solve } from '../solver/index.js';
 import { sidesToWalls, type Side } from '../sketch/index.js';
 import { defaults, snapshot, type Registry } from '../defs/index.js';
@@ -218,7 +218,27 @@ export function addObject(p: Project, room: Id, defs: Registry, ref: string, at:
       else if (strip) o.anchors[0].estMm = 50; // cove position: 5 cm in from the wall
     }
   }
+  if (strip) toPath(p, o, defs);
   return o;
+}
+
+/** A strip placed as a box becomes a line of two points, where the box's long side runs. */
+function toPath(p: Project, o: PlacedObject, defs: Registry) {
+  const v = roomView(p, o.parent), ps = pose(o, v, layout(v, solve(v, p.settings.toleranceMm)));
+  if (!ps) return;
+  const half = Number(o.params.length ?? 1000) / 2, a = (ps.rot * Math.PI) / 180;
+  const dx = Math.round(Math.cos(a) * half), dy = Math.round(Math.sin(a) * half);
+  o.path = { pts: [{ x: Math.round(ps.centre.x) - dx, y: Math.round(ps.centre.y) - dy }, { x: Math.round(ps.centre.x) + dx, y: Math.round(ps.centre.y) + dy }] };
+  o.rot = 0;
+  refreshSnapshot(p, o, defs);
+}
+
+/** Set a line item's points (room mm) and whether it closes on itself. */
+export function setPath(p: Project, obj: Id, defs: Registry, pts: Pt[], closed?: boolean) {
+  const o = p.objects.find((x) => x.id === obj);
+  if (!o || pts.length < 2) return;
+  o.path = { pts: pts.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y) })), ...((closed ?? o.path?.closed) && pts.length > 2 ? { closed: true } : {}) };
+  refreshSnapshot(p, o, defs);
 }
 
 /** Move an item one step up or down in the plan's drawing order (where items overlap). */
@@ -235,23 +255,27 @@ export function setLayer(p: Project, obj: Id, step: 1 | -1) {
 export function addCove(p: Project, room: Id, defs: Registry, opts: { inset?: Mm; below?: Mm; params?: Record<string, ParamValue> } = {}): PlacedObject[] {
   const inset = opts.inset ?? 50;
   const v = roomView(p, room), L = layout(v, solve(v, p.settings.toleranceMm));
-  const out: PlacedObject[] = [];
-  L.walls.forEach((w, i) => {
-    const len = w.len - 2 * inset;
-    if (len < 100) return;
-    const mid = { x: (w.start.x + w.end.x) / 2 + w.inward.x * inset, y: (w.start.y + w.end.y) / 2 + w.inward.y * inset };
-    const rot = (w.dir.x !== 0 ? 0 : 90) as PlacedObject['rot'];
-    const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', n = L.walls.length;
-    const name = `Cove ${a[i % 26]}–${a[(i + 1) % n % 26]}`;
-    out.push(addObject(p, room, defs, 'light.strip', mid, { name, rot, preset: 'cove', params: { length: len, ...(opts.below != null ? { below: opts.below } : {}), ...opts.params } }));
+  const n = L.walls.length;
+  if (n < 3) return [];
+  // one closed line, `inset` in from every wall: each corner moves in along both walls' normals
+  const pts = L.walls.map((w, i) => {
+    const prev = L.walls[(i - 1 + n) % n]!;
+    return { x: w.start.x + (w.inward.x + prev.inward.x) * inset, y: w.start.y + (w.inward.y + prev.inward.y) * inset };
   });
-  return out;
+  const o = addObject(p, room, defs, 'light.strip', pts[0]!, { name: 'Cove', preset: 'cove', rot: 0, params: { ...(opts.below != null ? { below: opts.below } : {}), ...opts.params } });
+  setPath(p, o.id, defs, pts, true);
+  return [o];
 }
 
 /** Re-anchor an object so its centre is at `at`, clearing measured offsets. */
 export function moveObject(p: Project, obj: Id, at: Pt) {
   const o = p.objects.find((x) => x.id === obj);
   if (!o) return;
+  if (o.path?.pts.length) { // a line moves whole
+    const c = pathCentre(o.path.pts), dx = Math.round(at.x - c.x), dy = Math.round(at.y - c.y);
+    o.path = { ...o.path, pts: o.path.pts.map((q) => ({ x: q.x + dx, y: q.y + dy })) };
+    return;
+  }
   p.measurements = p.measurements.filter((m) => !(m.target.kind === 'offset' && m.target.id === obj));
   anchorAt(p, o, at, o.anchors[0].ref);
   // dragged furniture that ends within 5 cm of a wall goes flat against it
@@ -285,7 +309,10 @@ export function updateObject(p: Project, obj: Id, defs: Registry, patch: { param
   const v0 = roomView(p, o.parent), L0 = layout(v0, solve(v0));
   const before = pose(o, v0, L0);
   if (patch.params) o.params = { ...o.params, ...patch.params };
-  if (patch.rot !== undefined) o.rot = patch.rot;
+  if (patch.rot !== undefined && o.path?.pts.length) { // a line turns a quarter about its middle
+    const c = pathCentre(o.path.pts);
+    o.path = { ...o.path, pts: o.path.pts.map((q) => ({ x: Math.round(c.x - (q.y - c.y)), y: Math.round(c.y + (q.x - c.x)) })) };
+  } else if (patch.rot !== undefined) o.rot = patch.rot;
   if (patch.name !== undefined) o.name = patch.name;
   if (patch.preset === null) delete o.preset; else if (patch.preset) o.preset = patch.preset;
   refreshSnapshot(p, o, defs);
@@ -312,6 +339,7 @@ export function replaceObject(p: Project, obj: Id, defs: Registry, ref: string, 
   for (const k of ['lightColor', 'on'] as const) if (k in o.params && d.params[k]?.type === old?.params[k]?.type) carry[k] = o.params[k]!;
   o.def = `${d.id}@${d.version}`;
   o.params = { ...defaults(d), ...carry, ...(opts.preset ? d.presets[opts.preset]?.params : {}) };
+  if (!d.tags.includes('strip')) delete o.path;
   if (opts.preset) o.preset = opts.preset; else delete o.preset;
   if (!named) o.name = usual(d, opts.preset);
   const rs = d.mount?.rotations ?? [0];
@@ -327,7 +355,12 @@ export function replaceObject(p: Project, obj: Id, defs: Registry, ref: string, 
 
 export function refreshSnapshot(p: Project, o: PlacedObject, defs: Registry) {
   if (!defs.has(o.def.split('@')[0]!)) return; // 2D-complete: keep the stored snapshot
+  if (o.path?.pts.length) o.params = { ...o.params, length: Math.round(pathLength(o.path.pts, o.path.closed)) };
   o.snapshot = snapshot(defs.get(o.def), o.params, { ceilingMm: ceilingOf(p, o.parent) }, o.name);
+  if (o.path?.pts.length) { // a line's footprint: the box around its points
+    const xs = o.path.pts.map((q) => q.x), ys = o.path.pts.map((q) => q.y), t = Number(o.params.width ?? 17);
+    o.snapshot.footprint = { rect: { w: Math.max(t, Math.max(...xs) - Math.min(...xs)), d: Math.max(t, Math.max(...ys) - Math.min(...ys)) } };
+  }
 }
 
 export function removeObject(p: Project, obj: Id) {

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, toRaw, watch } from 'vue';
-import { canonicalJSON, check, importRoomSketch, reid, sampleHome, unfoldNooks, layout, newHome, roomView, solve, type Id, type Project, type RSFile, type Unit } from '@debkosh/naksha-core';
+import { canonicalJSON, check, importRoomSketch, reid, sampleHome, unfoldNooks, mergeStrips, layout, newHome, roomView, solve, type Id, type Project, type RSFile, type Unit } from '@debkosh/naksha-core';
 import { deleteHome, getKV, loadHomes, persist, saveHome, setKV } from './db';
 import { registry, rules } from './defs';
 import { loadConfig, syncHomes, type SyncConfig } from './sync';
@@ -11,6 +11,9 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(toRaw(x))) as T;
 const UNDO_MAX = 100;
 
 export type View = 'plan' | 'floor' | '3d';
+
+/** Bring older data up to date: nooks become outline walls, per-wall strips become one line. */
+const upgrade = (h: Project) => unfoldNooks(h) + mergeStrips(h, registry);
 
 export const useStore = defineStore('naksha', () => {
   const homes = ref<Project[]>([]);
@@ -85,6 +88,7 @@ export const useStore = defineStore('naksha', () => {
   function openTransient(p: Project, source: string) {
     // opening a link to a home this device already has: show it alongside, under new ids
     if (homes.value.some((h) => h.id === p.id)) p = reid(p);
+    upgrade(p);
     homes.value.push(p);
     transient.value = { ...transient.value, [p.id]: source };
     select(p.id);
@@ -127,6 +131,7 @@ export const useStore = defineStore('naksha', () => {
   }
 
   function addHome(p: Project) {
+    upgrade(p);
     homes.value.push(p);
     void saveHome(clone(p));
     select(p.id);
@@ -166,7 +171,7 @@ export const useStore = defineStore('naksha', () => {
     const v0 = version.value;
     try {
       const res = await syncHomes(cfg, homes.value.filter((h) => !transient.value[h.id]).map(clone));
-      for (const h of res.homes) if (unfoldNooks(h)) version.value++; // older devices may still send nook pieces
+      for (const h of res.homes) if (upgrade(h)) version.value++; // older devices may still send older data
       if (version.value === v0) {
         homes.value = [...res.homes, ...keepTransient()];
         for (const h of res.homes) await saveHome(h);
@@ -204,13 +209,13 @@ export const useStore = defineStore('naksha', () => {
   async function init() {
     void persist();
     homes.value = await loadHomes();
-    // nooks used to be wall pieces; they are outline walls now
-    for (const h of homes.value) if (unfoldNooks(h)) await saveHome(clone(h));
+    for (const h of homes.value) if (upgrade(h)) await saveHome(clone(h));
     let shared: Awaited<ReturnType<typeof homeFromAddress>> = null;
     try { shared = await homeFromAddress(); } catch (e) { linkError.value = (e as Error).message; }
     if (!homes.value.length && !shared) {
       // first run: the sample from the site (or an empty home when offline)
       const p = await fetchSample().then((s) => sampleHome(s)).catch(() => newHome('My home'));
+      upgrade(p);
       homes.value = [p];
       await saveHome(clone(p));
       await setKV('seeded', { id: p.id, sig: canonicalJSON(p) });

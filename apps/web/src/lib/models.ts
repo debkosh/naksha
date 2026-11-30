@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Shape } from '@debkosh/naksha-core';
+import type { Pt, Shape } from '@debkosh/naksha-core';
 import type { PlacedRoom } from './level';
 
 /*
@@ -476,14 +476,25 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     // the screen faces the room: local +z
     box(g, w - 16, h - 16, 2, 0, el + h / 2, t / 2 + 1, new THREE.MeshStandardMaterial({ color: 0x0a0d12, roughness: 0.15, metalness: 0.2 }));
   } else if (o.def === 'light.strip') {
-    const r = rectOf(o.local), len = r?.w ?? 1000, wid = r?.d ?? 17, th = Math.max(o.heightMm, 4), lc = hex(p.lightColor, '#ffcf90');
-    box(g, len, th, wid, 0, o.elevMm + th / 2, 0, glow(lc, on, lit));
-    // one continuous source the length of the strip, washing up onto the ceiling (no hot spots)
-    if (lit && on) {
-      const area = new THREE.RectAreaLight(lc, num(p.wattsPerM, 10) * 0.45, len * M, Math.max(wid, 20) * M);
-      area.position.set(0, (o.elevMm + th + 2) * M, 0);
-      area.rotation.x = Math.PI / 2; // a light's −z is where it shines: turn it to face up
-      g.add(area);
+    const r = rectOf(o.local), wid = num(p.width, r?.d ?? 17), th = Math.max(o.heightMm, 4), lc = hex(p.lightColor, '#ffcf90');
+    // a line of runs (or, for older data, one run the footprint's length)
+    const q = o.path?.pts ?? [{ x: -(r?.w ?? 1000) / 2, y: 0 }, { x: (r?.w ?? 1000) / 2, y: 0 }];
+    const runs = q.map((a, i) => [a, q[i + 1] ?? (o.path?.closed && q.length > 2 ? q[0]! : null)] as const).filter((x): x is readonly [Pt, Pt] => !!x[1]);
+    for (const [a, b] of runs) {
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < 1) continue;
+      const run = new THREE.Group();
+      run.position.set(((a.x + b.x) / 2) * M, 0, ((a.y + b.y) / 2) * M);
+      run.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
+      box(run, len + wid, th, wid, 0, o.elevMm + th / 2, 0, glow(lc, on, lit)); // overlapping at corners
+      // one continuous source the length of the run, washing up onto the ceiling (no hot spots)
+      if (lit && on) {
+        const area = new THREE.RectAreaLight(lc, num(p.wattsPerM, 10) * 0.45, len * M, Math.max(wid, 20) * M);
+        area.position.set(0, (o.elevMm + th + 2) * M, 0);
+        area.rotation.x = Math.PI / 2; // a light's −z is where it shines: turn it to face up
+        run.add(area);
+      }
+      g.add(run);
     }
   } else if (o.tags.includes('light')) {
     const s = o.local, rr = 'circle' in s ? s.circle.r : 75, lc = hex(p.lightColor, '#fff1dc');

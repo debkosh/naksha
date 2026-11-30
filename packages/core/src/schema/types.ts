@@ -124,6 +124,11 @@ export interface PlacedObject {
   rot: 0 | 90 | 180 | 270;
   /** Drawing order on the plan where items overlap: higher is on top. Unset: furniture 0, the rest 1. */
   layer?: number;
+  /**
+   * A line item (an LED strip): its points in room coordinates, mm. When set it decides where
+   * the item is; anchors are kept but unused.
+   */
+  path?: { pts: { x: Mm; y: Mm }[]; closed?: boolean };
   /** Two anchors on non-parallel walls. */
   anchors: [Anchor, Anchor];
   /** The 2D-complete rule: enough to draw and check this object without its definition. */

@@ -78,6 +78,7 @@ export interface Pose { centre: Pt; rot: number; }
  * inward normal. Two non-parallel walls give a point.
  */
 export function pose(o: PlacedObject, v: RoomView, L: Layout): Pose | null {
+  if (o.path?.pts.length) return { centre: pathCentre(o.path.pts), rot: 0 };
   const rows = o.anchors.map((a, i) => {
     const w = L.byId.get(a.wall);
     if (!w) return null;
@@ -93,6 +94,19 @@ export function pose(o: PlacedObject, v: RoomView, L: Layout): Pose | null {
   const det = a.n.x * b.n.y - a.n.y * b.n.x;
   if (Math.abs(det) < 1e-9) return null;
   return { centre: { x: (a.r * b.n.y - a.n.y * b.r) / det, y: (a.n.x * b.r - a.r * b.n.x) / det }, rot: o.rot };
+}
+
+/** Middle of a line item's points (the centre of their bounding box). */
+export function pathCentre(pts: Pt[]): Pt {
+  const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+}
+/** Length of a line through the points, back to the first when closed. */
+export function pathLength(pts: Pt[], closed = false): number {
+  let t = 0;
+  for (let i = 1; i < pts.length; i++) t += Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y);
+  if (closed && pts.length > 2) t += Math.hypot(pts[0]!.x - pts.at(-1)!.x, pts[0]!.y - pts.at(-1)!.y);
+  return t;
 }
 
 /** A shape in room coordinates. */

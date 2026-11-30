@@ -5,7 +5,7 @@ import { useStore } from '../lib/store';
 import { planModel, polyPath } from '../lib/plan';
 
 const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null; canRotate?: boolean; noBar?: boolean }>();
-const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null]; act: [what: 'rotate' | 'up' | 'down' | 'details' | 'remove' | 'duplicate'] }>();
+const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null]; act: [what: 'rotate' | 'up' | 'down' | 'details' | 'remove' | 'duplicate']; path: [id: string, pts: Pt[]] }>();
 
 const st = useStore();
 const box = ref<HTMLDivElement>();
@@ -61,7 +61,38 @@ function toRoom(e: { clientX: number; clientY: number }): Pt {
 }
 
 const pointers = new Map<number, Pt>();
-let gesture: { kind: 'pan' | 'drag' | 'draw' | 'pinch'; start: Pt; moved: boolean; obj?: string; offset?: Pt; d0?: number; z0?: number } | null = null;
+let gesture: { kind: 'pan' | 'drag' | 'draw' | 'pinch' | 'point'; start: Pt; moved: boolean; obj?: string; offset?: Pt; d0?: number; z0?: number; idx?: number } | null = null;
+/* a line item's points (LED strips): drag a handle to move it, a + to add one, tap a handle to pick it for removal */
+const draft = ref<{ id: string; pts: Pt[] } | null>(null);
+const activePt = ref<number | null>(null);
+watch(() => props.selObj, () => { activePt.value = null; draft.value = null; });
+const selPath = computed(() => {
+  const o = model.value?.objects.find((x) => x.o.id === props.selObj)?.o;
+  if (!o?.path?.pts.length || props.mode !== 'select') return null;
+  const pts = draft.value?.id === o.id ? draft.value.pts : o.path.pts;
+  const closed = !!o.path.closed && pts.length > 2;
+  const mids = pts.map((a, i) => { const b = pts[i + 1] ?? (closed ? pts[0] : null); return b ? { i, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : null; }).filter((x): x is { i: number; x: number; y: number } => !!x);
+  return { id: o.id, pts, closed, mids };
+});
+const linePts = (pts: Pt[]) => pts.map((q) => `${q.x},${q.y}`).join(' ');
+/** Snap a dragged point onto the cove lines 5 cm in from the walls, and square with its neighbours. */
+function snapPt(p: Pt, pts: Pt[], idx: number, closed: boolean): Pt {
+  const tol = 14 * upx.value, xs: number[] = [], ys: number[] = [];
+  for (const w of model.value?.walls ?? []) {
+    if (Math.abs(w.a.y - w.b.y) < 1) ys.push(w.a.y + w.inward.y * 50);
+    else if (Math.abs(w.a.x - w.b.x) < 1) xs.push(w.a.x + w.inward.x * 50);
+  }
+  const n = pts.length;
+  for (const j of [idx - 1, idx + 1]) { const q = pts[closed ? (j + n) % n : j]; if (q && j !== idx) { xs.push(q.x); ys.push(q.y); } }
+  const pick = (v: number, ls: number[]) => { let best: number | null = null; for (const l of ls) if (Math.abs(l - v) < tol && (best === null || Math.abs(l - v) < Math.abs(best - v))) best = l; return best ?? Math.round(v / 10) * 10; };
+  return { x: pick(p.x, xs), y: pick(p.y, ys) };
+}
+function removePt() {
+  const sp = selPath.value, i = activePt.value;
+  if (!sp || i == null || sp.pts.length <= 2) return;
+  emit('path', sp.id, sp.pts.filter((_, k) => k !== i));
+  activePt.value = null;
+}
 const dragAt = ref<{ id: string; at: Pt } | null>(null);
 const stroke = ref<Pt[]>([]);
 
@@ -75,7 +106,14 @@ function down(e: PointerEvent) {
   }
   const p = toRoom(e);
   if (props.mode === 'draw') { gesture = { kind: 'draw', start: p, moved: false }; stroke.value = [p]; return; }
-  const objId = (e.target as Element).closest('[data-obj]')?.getAttribute('data-obj');
+  const tgt = e.target as Element, pt = tgt.closest('[data-pt]'), mid = tgt.closest('[data-mid]');
+  if ((pt || mid) && selPath.value) {
+    const sp = selPath.value;
+    if (pt) { const i = Number(pt.getAttribute('data-pt')); draft.value = { id: sp.id, pts: [...sp.pts] }; gesture = { kind: 'point', start: p, moved: false, obj: sp.id, idx: i }; }
+    else { const m = sp.mids[Number(mid!.getAttribute('data-mid'))]!; const pts = [...sp.pts]; pts.splice(m.i + 1, 0, { x: Math.round(m.x), y: Math.round(m.y) }); draft.value = { id: sp.id, pts }; gesture = { kind: 'point', start: p, moved: true, obj: sp.id, idx: m.i + 1 }; }
+    return;
+  }
+  const objId = tgt.closest('[data-obj]')?.getAttribute('data-obj');
   if (objId && props.mode === 'select') {
     const o = model.value?.objects.find((x) => x.o.id === objId);
     gesture = { kind: 'drag', start: p, moved: false, obj: objId, offset: o ? { x: o.centre.x - p.x, y: o.centre.y - p.y } : { x: 0, y: 0 } };
@@ -101,6 +139,15 @@ function move(e: PointerEvent) {
     gesture.start = { x: e.clientX, y: e.clientY };
     return;
   }
+  if (gesture.kind === 'point' && draft.value) {
+    const p = toRoom(e);
+    if (!gesture.moved && Math.hypot(p.x - gesture.start.x, p.y - gesture.start.y) < 6 * upx.value) return;
+    gesture.moved = true;
+    const pts = [...draft.value.pts];
+    pts[gesture.idx!] = snapPt(p, pts, gesture.idx!, !!selPath.value?.closed);
+    draft.value = { id: draft.value.id, pts };
+    return;
+  }
   if (gesture.kind === 'drag') {
     const p = toRoom(e);
     if (!gesture.moved && Math.hypot(p.x - gesture.start.x, p.y - gesture.start.y) < 8 * upx.value) return;
@@ -117,7 +164,7 @@ function snap(p: Pt, id?: string): Pt {
   const xs = lines(b.x0, b.x1), ys = lines(b.y0, b.y1);
   let tol = 10 * upx.value;
   const me = model.value?.objects.find((x) => x.o.id === id);
-  if (me?.o.snapshot.tags.includes('strip')) {
+  if (me?.o.snapshot.tags.includes('strip') && !me.o.path) {
     // LED strips pull hard onto the cove line 5 cm in from each wall, and onto furniture edges
     tol = 40 * upx.value;
     xs.length = 0; ys.length = 0;
@@ -148,6 +195,12 @@ function up(e: PointerEvent) {
     const s = straighten(stroke.value);
     stroke.value = [];
     emit('drawn', s);
+    return;
+  }
+  if (g.kind === 'point') {
+    if (g.moved && draft.value) { emit('path', g.obj!, draft.value.pts); activePt.value = null; }
+    else activePt.value = activePt.value === g.idx ? null : g.idx!;
+    setTimeout(() => { draft.value = null; }, 0); // keep the drawn points until the edit lands
     return;
   }
   if (g.kind === 'drag') {
@@ -221,6 +274,13 @@ watch(() => props.noBar && props.mode === 'select' ? props.selObj : null, async 
   zoom.value = Math.max(zoom.value, 1.6);
   pan.value = { x: d.centre.x - base.value.cx, y: d.centre.y - base.value.cy };
 });
+const ptAt = computed(() => {
+  const sp = selPath.value, i = activePt.value;
+  if (!sp || i == null || !sp.pts[i]) return null;
+  const [x0, y0, w, h] = vb.value as [number, number, number, number], q = sp.pts[i]!;
+  const sx = ((q.x - x0) / w) * size.value.w, sy = ((q.y - y0) / h) * size.value.h;
+  return { left: Math.min(Math.max(sx - 60, 6), size.value.w - 126), top: sy > 70 ? sy - 52 : sy + 22 };
+});
 defineExpose({ fit, zoomBy });
 </script>
 
@@ -262,19 +322,38 @@ defineExpose({ fit, zoomBy });
               <text :x="(m.from.x + m.to.x) / 2 + 5 * upx" :y="(m.from.y + m.to.y) / 2 - 4 * upx" :font-size="fs * 0.8" class="lbl" :class="{ est: !m.measured }" :stroke-width="3 * upx">{{ m.text }}</text>
             </g>
           </template>
-          <component :is="shapeEl(d.foot)!.tag" v-if="shapeEl(d.foot)" v-bind="shapeEl(d.foot)!.attrs" class="foot" :stroke-width="(d.o.id === selObj ? 2.6 : 1.3) * upx" />
+          <template v-if="d.o.path?.pts.length">
+            <component :is="d.o.path.closed ? 'polygon' : 'polyline'" :points="linePts(selPath?.id === d.o.id ? selPath.pts : d.o.path.pts)" class="hit" :stroke-width="16 * upx" />
+            <component :is="d.o.path.closed ? 'polygon' : 'polyline'" :points="linePts(selPath?.id === d.o.id ? selPath.pts : d.o.path.pts)" class="sline" :class="{ off: d.o.params.on === false }" :style="{ stroke: String(d.o.params.lightColor ?? '#ffcf90') }" :stroke-width="(d.o.id === selObj ? 6 : 4) * upx" />
+          </template>
+          <component :is="shapeEl(d.foot)!.tag" v-if="shapeEl(d.foot) && !d.o.path" v-bind="shapeEl(d.foot)!.attrs" class="foot" :stroke-width="(d.o.id === selObj ? 2.6 : 1.3) * upx" />
           <circle v-if="d.o.snapshot.symbol === 'plant'" :cx="d.centre.x" :cy="d.centre.y" :r="Math.max(40, ('circle' in d.o.snapshot.footprint ? d.o.snapshot.footprint.circle.r : 200) * 0.55)" class="leaf" />
           <g v-if="d.o.snapshot.symbol === 'lamp' || d.o.snapshot.symbol === 'light'">
             <circle :cx="d.centre.x" :cy="d.centre.y" :r="7 * upx" :style="{ fill: String(d.o.params.lightColor ?? '#ffd49a') }" :class="{ off: d.o.params.on === false }" class="bulb" />
           </g>
-          <component :is="shapeEl(d.foot)!.tag" v-if="d.o.snapshot.symbol === 'strip' && shapeEl(d.foot)" v-bind="shapeEl(d.foot)!.attrs" class="strip" :style="{ fill: String(d.o.params.lightColor ?? '#ffcf90'), stroke: String(d.o.params.lightColor ?? '#ffcf90') }" :stroke-width="3 * upx" />
+          <component :is="shapeEl(d.foot)!.tag" v-if="d.o.snapshot.symbol === 'strip' && !d.o.path && shapeEl(d.foot)" v-bind="shapeEl(d.foot)!.attrs" class="strip" :style="{ fill: String(d.o.params.lightColor ?? '#ffcf90'), stroke: String(d.o.params.lightColor ?? '#ffcf90') }" :stroke-width="3 * upx" />
           <g v-if="d.o.snapshot.symbol === 'fan'">
             <line v-for="a in [0, 2.094, 4.189]" :key="a" :x1="d.centre.x" :y1="d.centre.y" :x2="d.centre.x + Math.cos(a - 1.571) * 11 * upx" :y2="d.centre.y + Math.sin(a - 1.571) * 11 * upx" class="sym" :stroke-width="2.4 * upx" />
           </g>
-          <text :x="d.centre.x" :y="d.centre.y + (d.o.snapshot.tags.includes('furniture') ? fs * 0.3 : 22 * upx)" text-anchor="middle" :font-size="fs * 0.8" class="name" :stroke-width="3 * upx">{{ d.o.name }}</text>
-          <circle :cx="d.centre.x" :cy="d.centre.y" :r="22 * upx" fill="transparent" />
+          <text v-if="d.o.path?.pts.length" :x="(d.o.path.pts[0]!.x + d.o.path.pts[1]!.x) / 2" :y="(d.o.path.pts[0]!.y + d.o.path.pts[1]!.y) / 2 + 14 * upx" text-anchor="middle" :font-size="fs * 0.8" class="name" :stroke-width="3 * upx">{{ d.o.name }}</text>
+          <template v-else>
+            <text :x="d.centre.x" :y="d.centre.y + (d.o.snapshot.tags.includes('furniture') ? fs * 0.3 : 22 * upx)" text-anchor="middle" :font-size="fs * 0.8" class="name" :stroke-width="3 * upx">{{ d.o.name }}</text>
+            <circle :cx="d.centre.x" :cy="d.centre.y" :r="22 * upx" fill="transparent" />
+          </template>
         </g>
       </template>
+      <!-- the selected line's handles, over everything -->
+      <g v-if="selPath && (!dragAt || dragAt.id !== selPath.id)">
+        <g v-for="(m, k) in selPath.mids" :key="'m' + k" :data-mid="k" class="mid">
+          <circle :cx="m.x" :cy="m.y" :r="12 * upx" fill="transparent" />
+          <circle :cx="m.x" :cy="m.y" :r="7 * upx" class="midc" :stroke-width="1.2 * upx" />
+          <path :d="`M${m.x - 3.5 * upx} ${m.y}h${7 * upx}M${m.x} ${m.y - 3.5 * upx}v${7 * upx}`" class="midp" :stroke-width="1.5 * upx" />
+        </g>
+        <g v-for="(q, k) in selPath.pts" :key="'p' + k" :data-pt="k" class="pt">
+          <circle :cx="q.x" :cy="q.y" :r="16 * upx" fill="transparent" />
+          <circle :cx="q.x" :cy="q.y" :r="8 * upx" class="ptc" :class="{ on: activePt === k }" :stroke-width="2 * upx" />
+        </g>
+      </g>
       <path v-if="stroke.length" :d="strokePath" class="stroke" :stroke-width="3 * upx" />
     </svg>
     <div v-if="barAt && !noBar" class="bar" :style="{ left: barAt.left + 'px', top: barAt.top + 'px' }" @pointerdown.stop>
@@ -285,6 +364,9 @@ defineExpose({ fit, zoomBy });
       <button title="Sizes, colour and details" aria-label="Details" @click="emit('act', 'details')">⋯</button>
       <button title="Remove" aria-label="Remove" class="warn" @click="emit('act', 'remove')">🗑</button>
       <button title="Done" aria-label="Done" @click="emit('obj', null)">✓</button>
+    </div>
+    <div v-if="selPath && activePt != null && ptAt" class="ptbar" :style="{ left: ptAt.left + 'px', top: ptAt.top + 'px' }" @pointerdown.stop>
+      <button :disabled="selPath.pts.length <= 2" @click="removePt">Remove point</button>
     </div>
     <div class="zm">
       <button aria-label="Zoom in" @click="zoomBy(1.4)">+</button>
@@ -328,6 +410,14 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: non
 .leaf { fill: #4f7a46; opacity: .55; }
 .bulb { stroke: var(--door); stroke-width: 1px; } .bulb.off { opacity: .3; }
 .strip { opacity: .9; }
+.hit { fill: none; stroke: transparent; }
+.sline { fill: none; stroke-linejoin: round; stroke-linecap: round; opacity: .95; }
+.sline.off { opacity: .35; }
+.ptc { fill: var(--paper); stroke: var(--blue); cursor: grab; } .ptc.on { fill: var(--blue); }
+.midc { fill: var(--soft); stroke: var(--blue); cursor: copy; } .midp { stroke: var(--blue); }
+.ptbar { position: absolute; z-index: 3; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.16); }
+.ptbar button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--red); font-weight: 600; cursor: pointer; }
+.ptbar button:disabled { color: var(--mut); }
 .obj.furn .foot { fill: var(--furn); }
 .sym { stroke: var(--blue); stroke-linecap: round; }
 .dim { stroke: var(--furnl); }

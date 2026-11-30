@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
-import { formatLength, replaceObject, type ParamDef } from '@debkosh/naksha-core';
+import { formatLength, replaceObject, setPath, type ParamDef } from '@debkosh/naksha-core';
 import { catalogue, registry } from '../lib/defs';
 import { useItemEdit } from '../lib/itemEdit';
 import LenInput from './LenInput.vue';
@@ -14,7 +14,9 @@ const { st, sel, def, params, problems, findings, anchorRows, setParam, setPrese
 const u = computed(() => st.unit);
 
 const LIGHT = new Set(['watts', 'wattsPerM', 'on']);
-const sizeP = computed(() => params.value.filter(([k, p]) => (p.type === 'length' || p.type === 'int' || p.type === 'number' || p.type === 'angle') && !LIGHT.has(k)));
+const sizeP = computed(() => params.value.filter(([k, p]) => (p.type === 'length' || p.type === 'int' || p.type === 'number' || p.type === 'angle') && !LIGHT.has(k) && !(k === 'length' && sel.value?.path)));
+const line = computed(() => (st.home?.objects.find((o) => o.id === props.selObj)?.path) ?? null);
+function setClosed(c: boolean) { const o = sel.value, l = line.value; if (o && l) st.edit((p) => setPath(p, o.id, registry, l.pts, c)); }
 const colourP = computed(() => params.value.filter(([k, p]) => p.type === 'color' || LIGHT.has(k)));
 const moreP = computed(() => params.value.filter(([k, p]) => (p.type === 'enum' || p.type === 'bool') && !LIGHT.has(k)));
 const isLight = computed(() => params.value.some(([k]) => LIGHT.has(k)));
@@ -23,7 +25,7 @@ const bad = computed(() => problems.value.length > 0 || findings.value.some((f) 
 type Tab = 'size' | 'place' | 'colour' | 'more';
 const tabs = computed(() => ([
   sizeP.value.length || Object.keys(def.value?.presets ?? {}).length ? ['size', 'Size'] : null,
-  anchorRows.value.length ? ['place', 'Place'] : null,
+  anchorRows.value.length && !line.value ? ['place', 'Place'] : null,
   colourP.value.length ? ['colour', isLight.value ? 'Light' : 'Colour'] : null,
   ['more', 'More'],
 ].filter(Boolean)) as [Tab, string][]);
@@ -122,6 +124,12 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 
     <div class="body">
       <template v-if="tab !== 'more'">
+        <div v-if="tab === 'size' && line" class="preset">
+          <span>Shape</span>
+          <div class="seg"><button :aria-pressed="!line.closed" @click="setClosed(false)">Line</button><button :aria-pressed="!!line.closed" :disabled="line.pts.length < 3" @click="setClosed(true)">Loop</button></div>
+          <b class="len">{{ fmt(Number(sel.params.length ?? 0)) }}</b>
+        </div>
+        <p v-if="tab === 'size' && line" class="note">On the plan: drag a point, tap + to add one, tap a point to remove it.</p>
         <div v-if="tab === 'size' && def && Object.keys(def.presets).length" class="preset">
           <span>Preset</span>
           <select :value="sel.preset ?? ''" aria-label="Preset" @change="setPreset(($event.target as HTMLSelectElement).value)">
@@ -218,6 +226,11 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 .st { width: 56px; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); font-size: 22px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .ctl :deep(input.len), .num { width: 8em; min-height: 44px; font-size: 20px; }
 .num { border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: var(--bg); text-align: right; font: 600 20px "Barlow Condensed", Inter, sans-serif; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { min-height: 34px; padding: 0 14px; border: 0; background: var(--paper); font-weight: 600; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.seg button:disabled { opacity: .4; }
+.len { margin-left: auto; font: 600 16px "Barlow Condensed", Inter, sans-serif; }
 .tog { min-height: 40px; min-width: 72px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-weight: 600; cursor: pointer; }
 .tog[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .sws { flex-wrap: wrap; gap: 6px; }

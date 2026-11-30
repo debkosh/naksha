@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCove, addObject, addRoom, counterIds, layout, newHome, pose, rectSides, replaceObject, roomView, setIdFactory, setLayer, solve, toWorld } from '../src/index.js';
+import { addCove, addObject, addRoom, counterIds, layout, newHome, pose, rectSides, replaceObject, moveObject, updateObject, setPath, mergeStrips, refreshSnapshot, roomView, setIdFactory, setLayer, solve, toWorld } from '../src/index.js';
 import { registry } from './helpers.js';
 
 setIdFactory(counterIds('i'));
@@ -34,14 +34,44 @@ describe('new items', () => {
     expect(sofa.anchors.map((a) => a.estMm)).toContain(0);
   });
 
-  it('cove lighting puts a strip along every wall, just under the ceiling', () => {
+  it('cove lighting is one closed strip 5 cm in from every wall, just under the ceiling', () => {
     const { h, r } = room();
     const strips = addCove(h, r.id, R);
-    expect(strips).toHaveLength(4);
-    expect(strips.map((s) => (s.snapshot.footprint as { rect: { w: number } }).rect.w).sort()).toEqual([2900, 2900, 3900, 3900]);
-    expect(strips.every((s) => s.snapshot.elevMm === 2700 - 50 - 8)).toBe(true);
-    const { ps } = where(h, strips[0]!.id);
-    expect(ps.centre.x).toBe(50); // 50 in from the first wall (x = 0)
+    expect(strips).toHaveLength(1);
+    const s = h.objects.find((o) => o.id === strips[0]!.id)!;
+    expect(s.path!.closed).toBe(true);
+    expect([...s.path!.pts].sort((a, b) => a.x - b.x || a.y - b.y)).toEqual([{ x: 50, y: 50 }, { x: 50, y: 2950 }, { x: 3950, y: 50 }, { x: 3950, y: 2950 }]);
+    expect(s.params.length).toBe(2 * 3900 + 2 * 2900);
+    expect(s.snapshot.elevMm).toBe(2700 - 50 - 8);
+    expect(where(h, s.id).ps.centre).toEqual({ x: 2000, y: 1500 });
+  });
+
+  it('a strip is a line: it moves, turns and takes new points', () => {
+    const { h, r } = room();
+    const s = addObject(h, r.id, R, 'light.strip', { x: 2000, y: 1500 }, { rot: 0, params: { length: 1000 } });
+    expect(s.path!.pts).toEqual([{ x: 1500, y: 1500 }, { x: 2500, y: 1500 }]);
+    moveObject(h, s.id, { x: 2100, y: 1400 });
+    expect(h.objects.find((o) => o.id === s.id)!.path!.pts).toEqual([{ x: 1600, y: 1400 }, { x: 2600, y: 1400 }]);
+    updateObject(h, s.id, R, { rot: 90 });
+    expect(h.objects.find((o) => o.id === s.id)!.path!.pts).toEqual([{ x: 2100, y: 900 }, { x: 2100, y: 1900 }]);
+    setPath(h, s.id, R, [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 500 }]);
+    expect(h.objects.find((o) => o.id === s.id)!.params.length).toBe(1500);
+  });
+
+  it('old per-wall strips that meet at the corners merge into one closed loop', () => {
+    const { h, r } = room();
+    // the old way: one box-shaped strip per wall
+    for (const [x, y, rot, len] of [[2000, 50, 0, 3900], [3950, 1500, 90, 2900], [2000, 2950, 0, 3900], [50, 1500, 90, 2900]] as const) {
+      const o = addObject(h, r.id, R, 'light.strip', { x, y }, { rot, params: { length: len }, name: 'Cove x' });
+      delete o.path; o.rot = rot; o.params.length = len; refreshSnapshot(h, o, R);
+      moveObject(h, o.id, { x, y });
+    }
+    expect(mergeStrips(h, R)).toBeGreaterThan(0);
+    const left = h.objects.filter((o) => o.def.startsWith('light.strip@'));
+    expect(left).toHaveLength(1);
+    expect(left[0]!.name).toBe('Cove');
+    expect(left[0]!.path!.closed).toBe(true);
+    expect(left[0]!.path!.pts).toHaveLength(4);
   });
 
   it('layers move items up and down the drawing order', () => {

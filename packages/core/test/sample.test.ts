@@ -21,9 +21,10 @@ describe('sample home (as Sudipta arranged it)', () => {
   });
 
   it('cove round the 3000 x 7000 living ceiling, 5 cm in', () => {
-    expect(at('Cove, kitchen side').c).toEqual({ x: 50, y: 3500 });
-    expect(at('Cove, balcony').c).toEqual({ x: 1500, y: 50 });
-    expect(at('Cove, TV end').c).toEqual({ x: 1500, y: 6950 });
+    const cove = at('Cove').o;
+    expect(cove.path?.closed).toBe(true);
+    const xs = cove.path!.pts.map((q) => q.x), ys = cove.path!.pts.map((q) => q.y);
+    expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([50, 2950, 50, 6950]);
   });
 
   it('keeps his arrangement: teal sofas, bookshelf, rocking chair, shoe cabinet, black cabinet over the fridge', () => {
