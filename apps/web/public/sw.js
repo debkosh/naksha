@@ -1,5 +1,5 @@
 // Offline: the app shell from cache, refreshed in the background. Sync (/relay) and shared homes (/shared) always come from the network.
-const CACHE = 'naksha-v13';
+const CACHE = 'naksha-v14';
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg']))); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

@@ -105,7 +105,7 @@ function addItem(o: PlacedRoom['objects'][number], ceilingMm: number) {
   g.traverse((x) => { if (x instanceof THREE.Mesh) { x.castShadow = !isLight; x.receiveShadow = true; } });
   content.add(g);
   if (o.id === props.selObj) content.add(new THREE.BoxHelper(g, 0x1b5fd0)); // the selected item's outline
-  if (isLight) {
+  if (isLight && o.def !== 'light.strip') { // strips carry their own thin tap targets along each run
     // lights are small: give each a bigger, invisible target to tap
     g.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());

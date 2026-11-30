@@ -62,6 +62,7 @@ function lamp(g: THREE.Group, c: string, power: number, x: number, y: number, z:
   l.position.set(x * M, y * M, z * M);
   g.add(l);
 }
+const HIT = new THREE.MeshBasicMaterial({ visible: false });
 const rectOf = (s: Shape) => ('rect' in s ? s.rect : null);
 
 type Item = PlacedRoom['objects'][number];
@@ -501,6 +502,8 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
           pixels.push({ m, u: along + each * (k + 0.5), seed: Math.random() * 1000 });
         }
       }
+      // an invisible target a little wider than the strip, along the run only, so a cove round the room doesn't catch taps in the middle
+      box(run, len + 120, Math.max(th, 60), 120, 0, o.elevMm + th / 2, 0, HIT);
       // one continuous source the length of the run, washing up onto the ceiling (no hot spots)
       if (lit && on) {
         const area = new THREE.RectAreaLight(lc, num(p.wattsPerM, 10) * 0.45, len * M, Math.max(wid, 20) * M);
