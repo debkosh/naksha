@@ -1,0 +1,110 @@
+{
+  "id": "pendant.twinglobe",
+  "version": 1,
+  "name": "Twin globe pendant",
+  "category": "fixture",
+  "tags": [
+    "pendant",
+    "ceiling",
+    "light"
+  ],
+  "params": {
+    "globeD": {
+      "type": "length",
+      "default": 150,
+      "min": 80,
+      "max": 300,
+      "label": "Globe diameter"
+    },
+    "drop": {
+      "type": "length",
+      "default": 960,
+      "min": 360,
+      "max": 1500,
+      "step": 10,
+      "label": "Rod, ceiling to top globe"
+    },
+    "color": {
+      "type": "color",
+      "default": "#1c1c1c",
+      "label": "Metal"
+    },
+    "glass": {
+      "type": "color",
+      "default": "#f6f1e7",
+      "label": "Glass"
+    },
+    "lightColor": {
+      "type": "color",
+      "default": "#ffd49a",
+      "label": "Light"
+    },
+    "watts": {
+      "type": "number",
+      "default": 18,
+      "min": 1,
+      "max": 200,
+      "step": 1,
+      "label": "Brightness, watts (both bulbs)"
+    },
+    "on": {
+      "type": "bool",
+      "default": true,
+      "label": "On"
+    }
+  },
+  "constraints": [
+    {
+      "expr": "room.ceiling - drop - globeD * 2.37 - 600",
+      "message": "The lower globe would hang lower than 60 cm off the floor: take out a rod."
+    }
+  ],
+  "mount": {
+    "surface": "ceiling",
+    "anchor": "centre",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "globeD * 1.9",
+        "d": "globeD"
+      }
+    },
+    "symbol": "light"
+  },
+  "zones": {
+    "supports": {
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  },
+  "body": {
+    "height": "globeD * 2.37",
+    "elev": "room.ceiling - drop - globeD * 2.37"
+  },
+  "presets": {
+    "amazon-2": {
+      "label": "Twin globe pendant, black (2 \u00d7 15 cm)",
+      "params": {
+        "globeD": 150,
+        "drop": 960
+      }
+    },
+    "two-rods": {
+      "label": "Twin globe pendant, one rod out",
+      "params": {
+        "drop": 660
+      }
+    }
+  }
+}

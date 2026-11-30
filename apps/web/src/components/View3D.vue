@@ -139,7 +139,7 @@ function wattsOf(o: PlacedRoom['objects'][number]): number {
   const lightish = o.tags.includes('light') || o.tags.includes('lamp') || o.tags.includes('pendant');
   if (!lightish || o.params.on === false) return 0;
   if (o.def === 'light.strip') { const r = 'rect' in o.local ? o.local.rect.w : 1000; return (Number(o.params.wattsPerM) || 10) * r / 1000; }
-  const dflt: Record<string, number> = { 'light.ceiling': 15, 'pendant.linear': 12, 'light.lamp': 9, 'pendant.pinecone': 9, 'pendant.globebar': 35, 'pendant.sputnik': 30 };
+  const dflt: Record<string, number> = { 'light.ceiling': 15, 'pendant.linear': 12, 'light.lamp': 9, 'pendant.pinecone': 9, 'pendant.globebar': 35, 'pendant.sputnik': 30, 'pendant.twinglobe': 18 };
   return Number(o.params.watts) || dflt[o.def] || 10;
 }
 

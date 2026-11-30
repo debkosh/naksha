@@ -409,6 +409,23 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     const pw = num(p.watts, 30) * PER_W;
     spot(g, lc, pw * 0.6, 0, ly - 40, 0, lit, on, -1, 75, 6);
     lamp(g, lc, pw * 0.4, 0, hy - 70, 0, lit, on, 5);
+  } else if (o.def === 'pendant.twinglobe') {
+    // a rod with one globe on its side; below it an arm angles across to a short drop holding the second globe on the other side
+    const D = num(p.globeD, 150), k = D / 150, drop = num(p.drop, 960), lc = hex(p.lightColor, '#ffd49a');
+    const metal = tint(hex(p.color, '#1c1c1c'), 0.4), glass = on ? glow(lc, on, lit) : tint(hex(p.glass, '#f6f1e7'), 0.25);
+    const y0 = ceilingMm - drop, V = (x: number, y: number) => new THREE.Vector3(x * k, y, 0);
+    cyl(g, 60, 64, 0, ceilingMm - 32, 0, metal, 24);
+    cyl(g, 7, drop + 130 * k, 0, ceilingMm - (drop + 130 * k) / 2, 0, metal, 10);
+    cyl(g, 24, 10, 0, y0 - 75 * k, 0, metal, 16);
+    box(g, 14, 30, 30, 8 * k, y0 - 75 * k, 0, metal);
+    globe(g, D, 85 * k, y0 - 75 * k, 0, glass);
+    rod(g, 7, V(-40, y0 - 115 * k), V(35, y0 - 225 * k), metal);
+    rod(g, 7, V(35, y0 - 225 * k), V(35, y0 - 340 * k), metal);
+    box(g, 14, 30, 30, 27 * k, y0 - 281 * k, 0, metal);
+    globe(g, D, -50 * k, y0 - 281 * k, 0, glass);
+    const pw = num(p.watts, 18) * PER_W;
+    spot(g, lc, pw * 0.6, 0, y0 - 356 * k, 0, lit, on, -1, 70, 6);
+    lamp(g, lc, pw * 0.4, 0, y0 - 180 * k, 0, lit, on, 4);
   } else if (o.def.startsWith('pendant.')) {
     const r = rectOf(o.local), len = r?.w ?? num(p.length, 1050), wid = r?.d ?? num(p.width, 80), bh = num(p.bodyH, 60), bottom = num(p.bottom, 1600);
     const finish: Record<string, string> = { walnut: '#6b4429', 'light-oak': '#c9a273', 'matte-black': '#1f1e1d', white: '#ece9e3' };
