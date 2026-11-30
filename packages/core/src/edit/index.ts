@@ -293,6 +293,38 @@ export function updateObject(p: Project, obj: Id, defs: Registry, patch: { param
   if (before && o.anchors[0].ref === 'edge' && (patch.params || patch.rot !== undefined)) moveObject(p, o.id, before.centre);
 }
 
+/**
+ * Turn an item into a different kind in the same spot (a ceiling light into a pendant, an
+ * armchair into a rocking chair). Sizes come from the new kind (or its preset); the light's
+ * colour and on/off carry over, and so does a name the user gave it.
+ */
+export function replaceObject(p: Project, obj: Id, defs: Registry, ref: string, opts: { preset?: string } = {}): PlacedObject | null {
+  const o = p.objects.find((x) => x.id === obj);
+  if (!o) return null;
+  const d = defs.get(ref);
+  if (d.abstract) throw new Error(`${d.id} is a base, not an item`);
+  const v0 = roomView(p, o.parent), L0 = layout(v0, solve(v0, p.settings.toleranceMm));
+  const before = pose(o, v0, L0);
+  const oldId = o.def.split('@')[0]!, old = defs.has(oldId) ? defs.get(oldId) : null;
+  const usual = (x: typeof d, key?: string) => { const pl = key ? x.presets[key]?.label : undefined; return pl ? (/^\d/.test(pl) ? `${x.name} ${pl}` : pl) : x.name; };
+  const named = !old || (o.name !== usual(old, o.preset) && o.name !== old.name);
+  const carry: Record<string, ParamValue> = {};
+  for (const k of ['lightColor', 'on'] as const) if (k in o.params && d.params[k]?.type === old?.params[k]?.type) carry[k] = o.params[k]!;
+  o.def = `${d.id}@${d.version}`;
+  o.params = { ...defaults(d), ...carry, ...(opts.preset ? d.presets[opts.preset]?.params : {}) };
+  if (opts.preset) o.preset = opts.preset; else delete o.preset;
+  if (!named) o.name = usual(d, opts.preset);
+  const rs = d.mount?.rotations ?? [0];
+  if (!rs.includes(o.rot)) o.rot = (rs[0] ?? 0) as PlacedObject['rot'];
+  refreshSnapshot(p, o, defs);
+  const ref2 = d.mount?.anchor ?? 'centre';
+  if (before && (ref2 !== o.anchors[0].ref || ref2 === 'edge')) {
+    p.measurements = p.measurements.filter((m) => !(m.target.kind === 'offset' && m.target.id === obj));
+    anchorAt(p, o, before.centre, ref2);
+  }
+  return o;
+}
+
 export function refreshSnapshot(p: Project, o: PlacedObject, defs: Registry) {
   if (!defs.has(o.def.split('@')[0]!)) return; // 2D-complete: keep the stored snapshot
   o.snapshot = snapshot(defs.get(o.def), o.params, { ceilingMm: ceilingOf(p, o.parent) }, o.name);

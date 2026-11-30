@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCove, addObject, addRoom, counterIds, layout, newHome, pose, rectSides, roomView, setIdFactory, setLayer, solve, toWorld } from '../src/index.js';
+import { addCove, addObject, addRoom, counterIds, layout, newHome, pose, rectSides, replaceObject, roomView, setIdFactory, setLayer, solve, toWorld } from '../src/index.js';
 import { registry } from './helpers.js';
 
 setIdFactory(counterIds('i'));
@@ -79,5 +79,25 @@ describe('duplicate', () => {
     expect(c).toMatchObject({ name: 'Sofa, 2 seater (copy)', rot: 90, params: s.params, def: s.def });
     const a = where(h, s.id).ps.centre, b = where(h, c.id).ps.centre;
     expect([Math.round(b.x - a.x), Math.round(b.y - a.y)]).toEqual([300, 300]);
+  });
+
+  it('an item can be changed into another kind in the same spot', () => {
+    const { h, r } = room();
+    const l = addObject(h, r.id, R, 'light.ceiling', { x: 1200, y: 900 }, { params: { lightColor: '#e3eeff' } });
+    const at = where(h, l.id).ps.centre;
+    replaceObject(h, l.id, R, 'pendant.pinecone', { preset: 'lotus-2b' });
+    const { o, ps } = where(h, l.id);
+    expect(o.def).toBe('pendant.pinecone@1');
+    expect(o.name).toBe('Pinecone pendant, Lotus 2B (35 cm)');
+    expect(o.params.lightColor).toBe('#e3eeff'); // the light's colour carries over
+    expect(o.params.diameter).toBe(350);
+    expect(ps.centre).toEqual(at);
+    // a name the user chose stays; furniture placed by its edge keeps its centre
+    const s = addObject(h, r.id, R, 'sofa.modern', { x: 2000, y: 1500 }, { name: 'Big sofa', rot: 0 });
+    const c0 = where(h, s.id).ps.centre;
+    replaceObject(h, s.id, R, 'chair.rocking');
+    const c1 = where(h, s.id).ps.centre;
+    expect(where(h, s.id).o.name).toBe('Big sofa');
+    expect(Math.hypot(c1.x - c0.x, c1.y - c0.y)).toBeLessThan(2);
   });
 });

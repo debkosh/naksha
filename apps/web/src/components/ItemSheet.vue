@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
-import { formatLength, type ParamDef } from '@debkosh/naksha-core';
+import { formatLength, replaceObject, type ParamDef } from '@debkosh/naksha-core';
+import { catalogue, registry } from '../lib/defs';
 import { useItemEdit } from '../lib/itemEdit';
 import LenInput from './LenInput.vue';
 
 /* Phone: the selected item's settings in a fixed bottom sheet. Nothing here scrolls the page:
    tabs pick a group, chips pick one setting, one stepper row changes it. */
-const props = defineProps<{ selObj: string | null; canRotate: boolean }>();
+const props = defineProps<{ selObj: string | null; canRotate: boolean; docked?: boolean }>();
 const emit = defineEmits<{ act: [what: 'rotate' | 'up' | 'down' | 'remove' | 'duplicate']; obj: [id: string | null] }>();
 const { st, sel, def, params, problems, findings, anchorRows, setParam, setPreset, rename, setOffset, setAnchorWall, fmt } = useItemEdit(toRef(props, 'selObj'));
 const u = computed(() => st.unit);
@@ -62,18 +63,35 @@ function step(dir: 1 | -1) {
 const SWATCH = ['#f4f1ea', '#d9cbb0', '#a8835a', '#6b4429', '#3b2a20', '#2f6f73', '#3f5a7a', '#8a8f96', '#1c2026', '#b3311b'];
 const LIGHTS = [{ n: 'Warm', c: '#ffd49a' }, { n: 'Natural', c: '#fff1dc' }, { n: 'Cool', c: '#e3eeff' }];
 
+/* change the item into another kind of the same sort, in the same spot */
+const kinds = computed(() => {
+  const o = sel.value;
+  if (!o) return [];
+  const cur = o.def.split('@')[0]!, d = registry.has(cur) ? registry.get(cur) : null;
+  const wall = (id: string) => registry.get(id).mount?.surface === 'wall' || registry.get(id).tags.includes('strip');
+  return catalogue.filter((c) => c.category === (d?.category ?? o.snapshot.tags[0]) && c.id !== cur && wall(c.id) === (d ? wall(cur) : false));
+});
+function change(e: Event) {
+  const el = e.target as HTMLSelectElement, v = el.value, o = sel.value;
+  el.value = '';
+  if (!v || !o) return;
+  const [d, preset] = v.split('|');
+  st.edit((p) => { replaceObject(p, o.id, registry, d!, { preset: preset || undefined }); });
+  tab.value = tabs.value[0]?.[0] ?? 'more'; pick.value = '';
+}
+
 function renamePrompt() { const o = sel.value; if (!o) return; const n = prompt('Name', o.name); if (n) rename(n); }
 
 /* keep the sheet above the on-screen keyboard while typing a size */
 const lift = ref(0);
 const vv = typeof window !== 'undefined' ? window.visualViewport : null;
 const onVV = () => { if (vv) lift.value = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)); };
-onMounted(() => { vv?.addEventListener('resize', onVV); vv?.addEventListener('scroll', onVV); });
+onMounted(() => { if (props.docked) return; vv?.addEventListener('resize', onVV); vv?.addEventListener('scroll', onVV); });
 onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEventListener('scroll', onVV); });
 </script>
 
 <template>
-  <section v-if="sel" class="sheet" :style="{ bottom: lift + 'px' }" :aria-label="`${sel.name} settings`">
+  <section v-if="sel" class="sheet" :class="{ docked }" :style="docked ? undefined : { bottom: lift + 'px' }" :aria-label="`${sel.name} settings`">
     <div class="head">
       <button class="title" title="Rename" @click="renamePrompt"><b>{{ sel.name }}</b><small>{{ def?.name ?? sel.def }}</small></button>
       <button class="done" @click="emit('obj', null)">Done</button>
@@ -83,6 +101,15 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
       <button @click="emit('act', 'duplicate')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3" /></svg>Copy</button>
       <button @click="emit('act', 'up')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></svg>Up</button>
       <button @click="emit('act', 'down')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="M18 13l-6 6-6-6" /></svg>Down</button>
+      <label v-if="kinds.length" class="chg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3" /><path d="M20 16H7l3 3" /></svg>Change
+        <select aria-label="Change into" @change="change">
+          <option value="">Change into…</option>
+          <template v-for="k in kinds" :key="k.id">
+            <option :value="k.id">{{ k.name }}</option>
+            <option v-for="pr in k.presets" :key="pr.key" :value="`${k.id}|${pr.key}`">&nbsp;&nbsp;{{ pr.label }}</option>
+          </template>
+        </select>
+      </label>
       <button class="warn" @click="emit('act', 'remove')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg>Remove</button>
     </div>
     <div class="tabs" role="tablist">
@@ -160,11 +187,14 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 .title b { font: 600 19px/1.1 "Barlow Condensed", Inter, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title small { font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .done { min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); font-weight: 600; cursor: pointer; }
-.quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.quick button { height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 10.5px; font-weight: 500; cursor: pointer; }
+.quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.quick button, .quick .chg { position: relative; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 10.5px; font-weight: 500; cursor: pointer; }
 .quick button:disabled { opacity: .4; }
 .quick svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 .quick .warn { color: var(--red); }
+.chg select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.sheet.docked { position: static; height: auto; border: 1px solid var(--blue); border-radius: 12px; box-shadow: none; padding: 10px 12px; }
+.sheet.docked .body { overflow: visible; }
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--grid); border-radius: 10px; padding: 3px; gap: 3px; }
 .tabs button { height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--mut); font-weight: 500; font-size: 13px; cursor: pointer; position: relative; }
 .tabs button[aria-selected=true] { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.1); }

@@ -126,7 +126,7 @@ function addCoveLights() {
 function details() {
   tab.value = 'items';
   // on a phone the panel sits below the view: bring the item's card into sight
-  setTimeout(() => document.querySelector('.right .card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  setTimeout(() => document.querySelector('.right .sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
 function removeSel() { const o = selItem.value; if (o) { st.edit((p) => removeObject(p, o.id)); selObj.value = null; } }
 function cancelMode() { mode.value = 'select'; placing.value = null; drawing.value = null; }
@@ -224,7 +224,8 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           </template>
           <template v-else>
             <SnapshotsPanel @say="say" />
-            <ItemsPanel :sel-obj="selObj" :phone="phone" @obj="(id) => (selObj = id)" @place="startPlace" />
+            <ItemsPanel :sel-obj="selObj" @obj="(id) => (selObj = id)" @place="startPlace" />
+            <ItemSheet v-if="!phone && selObj" docked :sel-obj="selObj" :can-rotate="rotations.length > 1" @act="itemAct" @obj="(id) => (selObj = id)" />
           </template>
           <p class="note store">Saved on this device{{ st.syncCfg ? ' and synced' : '' }}.</p>
         </aside>
