@@ -119,7 +119,8 @@ watch(() => props.selWall, async (id) => {
           </div>
           <div v-if="s.sg.kind !== 'wall'" class="row sub">
             <template v-if="s.sg.kind === 'door' || s.sg.kind === 'door2'">
-              <select :value="s.sg.swing ?? 'in'" aria-label="Swing" @change="segSet(s.sg.id, { swing: ($event.target as HTMLSelectElement).value })"><option value="in">opens in</option><option value="out">opens out</option></select>
+              <span class="from">opens</span>
+              <span class="seg2" role="group" aria-label="Swing"><button v-for="d in ['in', 'out']" :key="d" :aria-pressed="(s.sg.swing ?? 'in') === d" @click.stop="segSet(s.sg.id, { swing: d })">{{ d }}</button></span>
             </template>
             <template v-if="s.sg.kind === 'window'"><span class="from">sill</span><LenInput :value="s.sg.sillMm" :unit="u" label="Sill height" @commit="(mm) => segField(s.sg.id, 'sillMm', mm)" /></template>
             <span class="from">top</span><LenInput :value="s.sg.topMm" :unit="u" label="Top above floor" @commit="(mm) => segField(s.sg.id, 'topMm', mm)" />
@@ -159,4 +160,7 @@ watch(() => props.selWall, async (id) => {
 .run { display: block; margin: 6px 0 2px; }
 .add { border: 0; background: none; color: var(--blue); min-height: 32px; font-size: 13px; padding: 0; max-width: 100%; }
 select { min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); padding: 0 6px; }
+.seg2 { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg2 button { min-height: 34px; min-width: 40px; padding: 0 10px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; font-size: 13px; }
+.seg2 button[aria-pressed=true] { background: var(--ink); color: var(--paper); font-weight: 600; }
 </style>

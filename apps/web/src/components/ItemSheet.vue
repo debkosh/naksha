@@ -17,18 +17,26 @@ const LIGHT = new Set(['watts', 'wattsPerM', 'on', 'effect', 'color2', 'speed'])
 const sizeP = computed(() => params.value.filter(([k, p]) => (p.type === 'length' || p.type === 'int' || p.type === 'number' || p.type === 'angle') && !LIGHT.has(k) && !(k === 'length' && sel.value?.path)));
 const line = computed(() => (st.home?.objects.find((o) => o.id === props.selObj)?.path) ?? null);
 function setClosed(c: boolean) { const o = sel.value, l = line.value; if (o && l) st.edit((p) => setPath(p, o.id, registry, l.pts, c)); }
-const colourP = computed(() => params.value.filter(([k, p]) => p.type === 'color' || LIGHT.has(k)));
+/* a light's on/off is a switch in the head, one tap from any tab; other yes/no settings are switches in their rows */
+const hasOn = computed(() => params.value.some(([k, p]) => k === 'on' && p.type === 'bool'));
+const isOn = computed(() => sel.value?.params.on !== false);
+/* the light itself first (its colour, how bright), then the colours of the body */
+const lightRank = (k: string) => (k === 'lightColor' ? 0 : LIGHT.has(k) ? 1 : 2);
+const colourP = computed(() => params.value.filter(([k, p]) => (p.type === 'color' || LIGHT.has(k)) && p.type !== 'bool').sort((a, b) => lightRank(a[0]) - lightRank(b[0])));
+const UNIT_OF: Record<string, string> = { watts: ' W', wattsPerM: ' W/m' };
+const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1).replace(/-/g, ' ');
 const moreP = computed(() => params.value.filter(([k, p]) => (p.type === 'enum' || p.type === 'bool') && !LIGHT.has(k)));
 const isLight = computed(() => params.value.some(([k]) => LIGHT.has(k)));
 const bad = computed(() => problems.value.length > 0 || findings.value.some((f) => !f.ok));
 
 type Tab = 'size' | 'place' | 'colour' | 'more';
-const tabs = computed(() => ([
-  sizeP.value.length || Object.keys(def.value?.presets ?? {}).length ? ['size', 'Size'] : null,
-  anchorRows.value.length && !line.value ? ['place', 'Place'] : null,
-  colourP.value.length ? ['colour', isLight.value ? 'Light' : 'Colour'] : null,
-  ['more', 'More'],
-].filter(Boolean)) as [Tab, string][]);
+const tabs = computed(() => {
+  const size = sizeP.value.length || Object.keys(def.value?.presets ?? {}).length ? ['size', 'Size'] : null;
+  const place = anchorRows.value.length && !line.value ? ['place', 'Place'] : null;
+  const colour = colourP.value.length ? ['colour', isLight.value ? 'Light' : 'Colour'] : null;
+  // a light is mostly dimmed and tinted, furniture mostly resized: that tab comes first
+  return (isLight.value ? [colour, size, place, ['more', 'More']] : [size, place, colour, ['more', 'More']]).filter(Boolean) as [Tab, string][];
+});
 const tab = ref<Tab>('size');
 const pick = ref<string>('');
 watch(() => props.selObj, () => { tab.value = tabs.value[0]?.[0] ?? 'more'; pick.value = ''; }, { immediate: true });
@@ -41,7 +49,7 @@ const chips = computed<Chip[]>(() => {
   if (!o) return [];
   if (tab.value === 'size') return sizeP.value.map(([k, p]) => ({ key: k, label: p.label ?? k, value: show(p, o.params[k] ?? p.default) }));
   if (tab.value === 'place') return anchorRows.value.map((r) => ({ key: 'a' + r.i, label: `from wall ${r.wallName}`, value: r.m != null ? fmt(r.m) : '≈' + fmt(r.a.estMm) }));
-  if (tab.value === 'colour') return colourP.value.map(([k, p]) => ({ key: k, label: p.label ?? k, value: p.type === 'color' ? '' : p.type === 'bool' ? (o.params[k] ? 'on' : 'off') : String(o.params[k] ?? p.default), swatch: p.type === 'color' ? String(o.params[k] || p.default || '') : undefined }));
+  if (tab.value === 'colour') return colourP.value.map(([k, p]) => ({ key: k, label: p.label ?? k, value: p.type === 'color' ? '' : p.type === 'enum' ? cap(String(o.params[k] ?? p.default)) : String(o.params[k] ?? p.default) + (UNIT_OF[k] ?? ''), swatch: p.type === 'color' ? String(o.params[k] || p.default || '') : undefined }));
   return [];
 });
 const active = computed(() => chips.value.find((c) => c.key === pick.value) ?? chips.value[0] ?? null);
@@ -108,6 +116,7 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
   <section v-if="sel" ref="el" class="sheet" @click.capture="guard" :class="{ docked }" :style="docked ? undefined : { bottom: lift + 'px' }" :aria-label="`${sel.name} settings`">
     <div class="head">
       <div class="title"><b>{{ sel.name }}</b><small>{{ def?.name ?? sel.def }}</small></div>
+      <button v-if="hasOn" class="power" role="switch" :aria-checked="isOn" :aria-label="`${sel.name} on`" @click="setParam('on', !isOn)"><i class="switch" :class="{ on: isOn }"></i>{{ isOn ? 'On' : 'Off' }}</button>
       <button class="done" @click="emit('obj', null)">Done</button>
     </div>
     <div class="quick">
@@ -151,7 +160,7 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
             <option v-for="c in activeAnchor.choices" :key="c.w.id" :value="c.w.id">wall {{ c.name }}</option>
           </select>
         </div>
-        <div v-if="activeAnchor || (activeParam && activeParam[1].type !== 'color' && activeParam[1].type !== 'bool' && activeParam[1].type !== 'enum')" class="ctl">
+        <div v-if="activeAnchor || (activeParam && activeParam[1].type !== 'color' && activeParam[1].type !== 'enum')" class="ctl">
           <button class="st" aria-label="Less" @click="step(-1)">−</button>
           <LenInput v-if="activeAnchor" :value="activeAnchor.m" :unit="u" :placeholder="'≈' + formatLength(activeAnchor.a.estMm, u)" label="Distance from the wall" @commit="(mm) => setOffset(activeAnchor!.i, mm)" />
           <LenInput v-else-if="activeParam![1].type === 'length'" :value="Number(sel.params[activeParam![0]] ?? activeParam![1].default)" :unit="u" :label="activeParam![1].label ?? activeParam![0]" @commit="(mm) => mm != null && setParam(activeParam![0], mm)" />
@@ -160,12 +169,9 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
         </div>
         <p v-if="activeAnchor" class="note">Square to the wall, to the {{ activeAnchor.a.ref === 'edge' ? 'nearest edge (0 = against it)' : 'centre' }}.</p>
         <div v-if="activeParam && activeParam[1].type === 'enum'" class="ctl opts">
-          <button v-for="op in activeParam[1].options" :key="op" class="tog" :aria-pressed="String(sel.params[activeParam[0]] ?? activeParam[1].default) === op" @click="setParam(activeParam![0], op)">{{ op[0]!.toUpperCase() + op.slice(1) }}</button>
+          <button v-for="op in activeParam[1].options" :key="op" class="tog" :aria-pressed="String(sel.params[activeParam[0]] ?? activeParam[1].default) === op" @click="setParam(activeParam![0], op)">{{ cap(op) }}</button>
         </div>
-        <div v-if="activeParam && activeParam[1].type === 'bool'" class="ctl">
-          <button class="tog" :aria-pressed="!!sel.params[activeParam[0]]" @click="setParam(activeParam[0], !sel.params[activeParam[0]])">{{ sel.params[activeParam[0]] ? 'On' : 'Off' }}</button>
-        </div>
-        <div v-if="activeParam && activeParam[1].type === 'color'" class="ctl sws">
+        <div v-if="activeParam && activeParam[1].type === 'color'" class="ctl sws" :class="{ lights: activeParam[0] === 'lightColor' }">
           <template v-if="activeParam[0] === 'lightColor'">
             <button v-for="l in LIGHTS" :key="l.c" class="lt" :style="{ background: l.c }" :aria-pressed="sel.params.lightColor === l.c" @click="setParam('lightColor', l.c)">{{ l.n }}</button>
           </template>
@@ -181,10 +187,13 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
         <div class="preset"><span>Name</span><input class="name" :value="sel.name" aria-label="Name" @change="rename(($event.target as HTMLInputElement).value)" /></div>
         <div v-for="[k, p] in moreP" :key="k" class="preset">
           <span>{{ p.label ?? k }}</span>
-          <select v-if="p.type === 'enum'" :value="String(sel.params[k] ?? p.default)" :aria-label="p.label ?? k" @change="setParam(k, ($event.target as HTMLSelectElement).value)">
-            <option v-for="o in p.options" :key="o" :value="o">{{ o }}</option>
+          <div v-if="p.type === 'enum' && (p.options?.length ?? 0) <= 4" class="seg wide" role="group" :aria-label="p.label ?? k">
+            <button v-for="o in p.options" :key="o" :aria-pressed="String(sel.params[k] ?? p.default) === o" @click="setParam(k, o)">{{ cap(o) }}</button>
+          </div>
+          <select v-else-if="p.type === 'enum'" :value="String(sel.params[k] ?? p.default)" :aria-label="p.label ?? k" @change="setParam(k, ($event.target as HTMLSelectElement).value)">
+            <option v-for="o in p.options" :key="o" :value="o">{{ cap(o) }}</option>
           </select>
-          <button v-else class="tog" :aria-pressed="!!sel.params[k]" @click="setParam(k, !sel.params[k])">{{ sel.params[k] ? 'Yes' : 'No' }}</button>
+          <button v-else class="swrow" role="switch" :aria-checked="!!sel.params[k]" :aria-label="p.label ?? k" @click="setParam(k, !sel.params[k])"><i class="switch" :class="{ on: !!sel.params[k] }"></i></button>
         </div>
         <ul class="iss">
           <li v-for="(x, k) in problems" :key="'p' + k">{{ x.message }}</li>
@@ -222,7 +231,7 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 .chips button { min-height: 44px; border: 1px solid var(--line); border-radius: 11px; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 4px; cursor: pointer; }
 .chips button[aria-pressed=true] { border: 2px solid var(--blue); background: var(--soft); }
 .chips .l { font-size: 10.5px; color: var(--mut); line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chips b { font: 600 16px/1.1 "Barlow Condensed", Inter, sans-serif; }
+.chips b { font: 600 16px/1.1 "Barlow Condensed", Inter, sans-serif; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sw { width: 28px; height: 16px; border-radius: 5px; border: 1px solid var(--line); margin-top: 3px; font-size: 9px; color: var(--mut); }
 .ctl { display: flex; align-items: center; gap: 8px; justify-content: center; }
 .ctl select { flex: 1; min-height: 40px; }
@@ -234,9 +243,14 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .seg button:disabled { opacity: .4; }
 .len { margin-left: auto; font: 600 16px "Barlow Condensed", Inter, sans-serif; }
+.power { min-height: 40px; padding: 0 10px 0 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); display: inline-flex; align-items: center; gap: 7px; font-weight: 600; min-width: 86px; cursor: pointer; touch-action: manipulation; }
+.swrow { margin-left: auto; min-height: 40px; min-width: 56px; border: 0; background: none; display: inline-flex; align-items: center; justify-content: flex-end; cursor: pointer; }
+.seg.wide { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .seg.wide button { padding: 0 4px; min-height: 38px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tog { min-height: 40px; min-width: 72px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-weight: 600; cursor: pointer; }
 .tog[aria-pressed=true] { background: var(--ink); color: var(--paper); }
-.sws { flex-wrap: wrap; gap: 6px; }
+.sws { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .sws .swb { width: auto; height: 36px; } .sws .lt { grid-column: span 2; min-height: 40px; padding: 0 4px; } .sws input.swb { width: 100%; }
+.sws.lights, .sheet.docked .sws.lights { display: flex; flex-wrap: nowrap; } .sws.lights .lt { flex: 1; } .sws.lights input.swb { flex: 0 0 44px; height: 40px; }
+.sheet.docked .sws { grid-template-columns: repeat(12, minmax(0, 1fr)); } .sheet.docked .sws .swb { height: 32px; }
 .opts { flex-wrap: wrap; gap: 6px; } .opts .tog { min-width: 0; padding: 0 12px; min-height: 36px; }
 .swb { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); padding: 0; cursor: pointer; }
 .swb[aria-pressed=true], .lt[aria-pressed=true] { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -245,4 +259,8 @@ input.swb { padding: 2px; background: var(--bg); }
 .link { border: 0; background: none; color: var(--blue); cursor: pointer; font-size: 12px; }
 .note { font-size: 12px; color: var(--mut); margin: 0; text-align: center; }
 .iss { list-style: none; padding: 0; margin: 0; font-size: 13px; } .iss li { color: var(--red); } .iss li.ok { color: var(--mut); }
+/* a phone on its side: the sheet stands at the right, the view keeps the left */
+@media (max-width: 999px) and (orientation: landscape) and (max-height: 520px) {
+  .sheet:not(.docked) { left: 50%; top: 0; max-height: none; border-radius: 18px 0 0 18px; padding-right: calc(12px + env(safe-area-inset-right)); }
+}
 </style>

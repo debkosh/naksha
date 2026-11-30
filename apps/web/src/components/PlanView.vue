@@ -4,8 +4,8 @@ import { straighten, type Pt, type Side, type WorldShape } from '@debkosh/naksha
 import { useStore } from '../lib/store';
 import { planModel, polyPath } from '../lib/plan';
 
-const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null; canRotate?: boolean; noBar?: boolean }>();
-const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null]; act: [what: 'rotate' | 'up' | 'down' | 'details' | 'remove' | 'duplicate']; path: [id: string, pts: Pt[]] }>();
+const props = defineProps<{ mode: 'select' | 'place' | 'draw'; selWall: string | null; selObj: string | null; phone?: boolean }>();
+const emit = defineEmits<{ wall: [id: string | null]; obj: [id: string | null]; place: [at: Pt]; move: [id: string, at: Pt]; drawn: [sides: Side[] | null]; path: [id: string, pts: Pt[]] }>();
 
 const st = useStore();
 const box = ref<HTMLDivElement>();
@@ -64,7 +64,7 @@ function toRoom(e: { clientX: number; clientY: number }): Pt {
 }
 
 const pointers = new Map<number, Pt>();
-let gesture: { kind: 'pan' | 'drag' | 'draw' | 'pinch' | 'point'; start: Pt; moved: boolean; obj?: string; offset?: Pt; d0?: number; z0?: number; idx?: number } | null = null;
+let gesture: { kind: 'pan' | 'drag' | 'draw' | 'pinch' | 'point'; start: Pt; moved: boolean; obj?: string; offset?: Pt; d0?: number; z0?: number; idx?: number; wall?: string | null } | null = null;
 /* a line item's points (LED strips): drag a handle to move it, a + to add one, tap a handle to pick it for removal */
 const draft = ref<{ id: string; pts: Pt[] } | null>(null);
 const activePt = ref<number | null>(null);
@@ -122,7 +122,8 @@ function down(e: PointerEvent) {
     gesture = { kind: 'drag', start: p, moved: false, obj: objId, offset: o ? { x: o.centre.x - p.x, y: o.centre.y - p.y } : { x: 0, y: 0 } };
     return;
   }
-  gesture = { kind: 'pan', start: { x: e.clientX, y: e.clientY }, moved: false };
+  // the wall under the finger is noted now: once the pointer is captured, later events no longer say what was hit
+  gesture = { kind: 'pan', start: { x: e.clientX, y: e.clientY }, moved: false, wall: tgt.closest('[data-wall]')?.getAttribute('data-wall') ?? null };
 }
 
 function move(e: PointerEvent) {
@@ -215,8 +216,7 @@ function up(e: PointerEvent) {
   if (g.kind === 'pan' && !g.moved) {
     const p = toRoom(e);
     if (props.mode === 'place') { emit('place', p); return; }
-    const wallId = (e.target as Element).closest('[data-wall]')?.getAttribute('data-wall');
-    emit('wall', wallId ?? null);
+    emit('wall', g.wall ?? null);
     emit('obj', null); // a tap on anything but an item lets go of it
   }
 }
@@ -256,20 +256,8 @@ function cornerLabel(p: Pt) {
 const outline = computed(() => polyPath((model.value?.walls ?? []).map((w) => w.a)));
 const objAt = (id: string, c: Pt) => (dragAt.value?.id === id ? { x: dragAt.value.at.x - c.x, y: dragAt.value.at.y - c.y } : { x: 0, y: 0 });
 const strokePath = computed(() => stroke.value.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(''));
-/* the selected item's toolbar sits just above it on screen, kept inside the plan */
-const barAt = computed(() => {
-  const d = model.value?.objects.find((x) => x.o.id === props.selObj);
-  if (!d || props.mode !== 'select' || dragAt.value) return null;
-  const [x0, y0, w, h] = vb.value as [number, number, number, number];
-  const top = d.foot.kind === 'circle' ? d.foot.c.y - d.foot.r : d.foot.kind === 'poly' ? Math.min(...d.foot.pts.map((q) => q.y)) : d.centre.y;
-  const sx = ((d.centre.x - x0) / w) * size.value.w, sy = ((Math.min(top, d.centre.y - 30 * upx.value) - y0) / h) * size.value.h;
-  const bw = 290, bh = 44;
-  const left = Math.min(Math.max(sx - bw / 2, 6), size.value.w - bw - 6);
-  const above = sy - bh - 10;
-  return { left, top: above > 50 ? above : Math.min(sy + 60, size.value.h - bh - 6) };
-});
 /* phone: the sheet covers the bottom, so bring a newly picked item to the middle of what is left, a little closer */
-watch(() => props.noBar && props.mode === 'select' ? props.selObj : null, async (id) => {
+watch(() => props.phone && props.mode === 'select' ? props.selObj : null, async (id) => {
   if (!id) return;
   await nextTick();
   const d = model.value?.objects.find((x) => x.o.id === id);
@@ -400,15 +388,6 @@ defineExpose({ fit, zoomBy });
       </g>
       <path v-if="stroke.length" :d="strokePath" class="stroke" :stroke-width="3 * upx" />
     </svg>
-    <div v-if="barAt && !noBar" class="bar" :style="{ left: barAt.left + 'px', top: barAt.top + 'px' }" @pointerdown.stop>
-      <button v-if="canRotate" title="Rotate" aria-label="Rotate" @click="emit('act', 'rotate')">⟳</button>
-      <button title="Bring up a layer" aria-label="Bring up a layer" @click="emit('act', 'up')">⬆</button>
-      <button title="Send down a layer" aria-label="Send down a layer" @click="emit('act', 'down')">⬇</button>
-      <button title="Duplicate" aria-label="Duplicate" @click="emit('act', 'duplicate')">⧉</button>
-      <button title="Sizes, colour and details" aria-label="Details" @click="emit('act', 'details')">⋯</button>
-      <button title="Remove" aria-label="Remove" class="warn" @click="emit('act', 'remove')">🗑</button>
-      <button title="Done" aria-label="Done" @click="emit('obj', null)">✓</button>
-    </div>
     <div v-if="selPath && activePt != null && ptAt" class="ptbar" :style="{ left: ptAt.left + 'px', top: ptAt.top + 'px' }" @pointerdown.stop>
       <button :disabled="selPath.pts.length <= 2" @click="removePt">Remove point</button>
     </div>
@@ -472,9 +451,6 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: non
 .lead { stroke: var(--mut); opacity: .55; } .co.on .lead { stroke: var(--blue); opacity: 1; }
 .leadot { fill: var(--mut); opacity: .7; } .co.on .leadot { fill: var(--blue); opacity: 1; }
 .stroke { fill: none; stroke: var(--blue); stroke-linecap: round; stroke-linejoin: round; }
-.bar { position: absolute; z-index: 4; display: flex; gap: 2px; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
-.bar button { min-width: 38px; min-height: 36px; border: 0; background: none; color: var(--ink); border-radius: 8px; font-size: 16px; cursor: pointer; }
-.bar button:hover { background: var(--soft); } .bar .warn { color: var(--red); }
 .zm { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
 .zm button { min-width: 38px; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: 600 15px Inter, sans-serif; cursor: pointer; }
 .hint { position: absolute; inset: auto 0 0 0; padding: 10px 14px; font-size: 13px; color: var(--mut); text-align: center; pointer-events: none; background: color-mix(in srgb, var(--paper) 85%, transparent); }

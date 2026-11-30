@@ -52,8 +52,7 @@ function remove(s: Snapshot) { if (confirm(`Delete snapshot "${s.name}"?`)) st.e
 
 <template>
   <section class="snaps">
-    <div class="hd"><b>Snapshots</b><button class="btn" @click="save">Save snapshot</button></div>
-    <p v-if="!snaps.length" class="note">Save this room's arrangement to come back to it, or to compare layouts. Walls aren't included.</p>
+    <div class="hd"><span class="note">{{ snaps.length ? `${snaps.length} saved. Walls aren't included.` : "Save this room's arrangement to come back to it, or to compare layouts. Walls aren't included." }}</span><button class="btn pri" @click="save">Save snapshot</button></div>
     <div class="list">
       <figure v-for="s in snaps" :key="s.id" class="snap">
         <svg :viewBox="box" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -89,7 +88,8 @@ svg { width: 96px; height: 72px; background: var(--bg); border-radius: 6px; }
 figcaption { display: grid; gap: 2px; font-size: 13px; }
 small { color: var(--mut); font-size: 12px; }
 .row { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
-.link { border: 0; background: none; color: var(--blue); cursor: pointer; font-size: 13px; padding: 0; }
+.link { border: 0; background: none; color: var(--blue); cursor: pointer; font-size: 13px; padding: 0 4px; min-height: 36px; }
 .link.warn { color: var(--red); }
-.btn.pri { min-height: 32px; }
+.snap .btn.pri { min-height: 36px; }
+.hd .btn { flex-shrink: 0; }
 </style>

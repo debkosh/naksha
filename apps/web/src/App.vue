@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue';
 import { setPath, addCove, addLevel, addObject, duplicateObject, setLayer, addRoom, moveObject, redrawRoom, removeLevel, removeObject, removeRoom, updateObject, UNITS, type PlacedObject, type Pt, type Side, type Unit } from '@debkosh/naksha-core';
 import { useStore } from './lib/store';
-import { registry } from './lib/defs';
 import PlanView from './components/PlanView.vue';
 import FloorView from './components/FloorView.vue';
 const View3D = defineAsyncComponent(() => import('./components/View3D.vue'));
 import WallsPanel from './components/WallsPanel.vue';
 import ItemsPanel from './components/ItemsPanel.vue';
 import ItemSheet from './components/ItemSheet.vue';
+import ItemPicker from './components/ItemPicker.vue';
+import { catalogue, registry } from './lib/defs';
 import { STEPS, setScale, stepScale, uiScale } from './lib/uiscale';
 import SnapshotsPanel from './components/SnapshotsPanel.vue';
 import SyncDialog from './components/SyncDialog.vue';
@@ -22,7 +23,11 @@ const mode = ref<'select' | 'place' | 'draw'>('select');
 const selWall = ref<string | null>(null), selObj = ref<string | null>(null);
 const placing = ref<{ def: string; preset?: string } | null>(null);
 const drawing = ref<{ name: string } | null>(null);
-const tab = ref<'walls' | 'items'>('walls');
+const tab = ref<'walls' | 'items' | 'snaps'>('walls');
+/* phones: the panels live in a drawer above the bottom bar; closed, the view has the whole screen */
+const drawer = ref(false);
+const picking = ref(false);
+const allKinds = catalogue.map((c) => c.id);
 const dialog = ref<'sync' | 'data' | 'room' | null>(null);
 const toast = ref('');
 /* phones: an item is edited in a bottom sheet with the view pinned above it, and the page does not scroll */
@@ -31,6 +36,19 @@ const phone = ref(mq.matches);
 mq.addEventListener('change', () => (phone.value = mq.matches));
 const sheet = computed(() => phone.value && !!selObj.value && mode.value === 'select' && st.view !== 'floor');
 watch(sheet, (on) => document.documentElement.classList.toggle('sheet-open', on), { immediate: true });
+watch(phone, (on) => document.documentElement.classList.toggle('app', on), { immediate: true });
+/* typing a length on a phone: the layout ends at the on-screen keyboard, so the field stays in sight */
+const kb = ref(0);
+const vv = window.visualViewport;
+const onVV = () => { if (vv) kb.value = Math.abs(vv.width - innerWidth) < 2 ? Math.max(0, Math.round(innerHeight - vv.height)) : 0; };
+vv?.addEventListener('resize', onVV);
+function dockTab(t: typeof tab.value) { if (drawer.value && tab.value === t) drawer.value = false; else { tab.value = t; drawer.value = true; } }
+/* a tap on the plan that opens the drawer ends as a click where the drawer now is: swallow it (as ItemSheet does) */
+let drawerAt = 0;
+watch(drawer, (on) => { if (on) drawerAt = Date.now(); });
+function guard(e: Event) { if (phone.value && Date.now() - drawerAt < 450) { e.preventDefault(); e.stopPropagation(); } }
+const aside = ref<HTMLElement>();
+watch([tab, selObj], () => nextTick(() => { if (aside.value && !(tab.value === 'walls' && selWall.value)) aside.value.scrollTop = 0; }));
 const UNIT_LABEL: Record<Unit, string> = { mm: 'mm', cm: 'cm', m: 'm', in: 'in', ftin: 'ft · in' };
 
 function closeMenus(e: Event) { (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open'); }
@@ -61,15 +79,16 @@ function createRoom(name: string, sides: Side[] | 'draw', measured: boolean) {
 }
 /* "Layout done": walls are measured once; after that the room is for arranging items */
 const locked = computed(() => !!st.room?.locked);
+const hasIssue = computed(() => st.findings.some((f) => !f.ok && f.room === st.room?.id));
 function setLocked(v: boolean) {
   const r = st.room;
   if (!r) return;
   st.edit((p) => { const x = p.rooms.find((y) => y.id === r.id); if (x) { if (v) x.locked = true; else delete x.locked; } });
-  if (v) { tab.value = 'items'; selWall.value = null; say('Layout locked. Walls and openings stay as they are; arrange items freely.'); }
+  if (v) { selWall.value = null; say('Layout locked. Arrange items freely.'); }
   else tab.value = 'walls';
 }
 watch(() => st.room?.id, () => { if (st.room?.locked) tab.value = 'items'; });
-function redraw() { drawing.value = null; mode.value = 'draw'; st.view = 'plan'; }
+function redraw() { drawer.value = false; drawing.value = null; mode.value = 'draw'; st.view = 'plan'; }
 function drawn(sides: Side[] | null) {
   if (!sides) { say("That didn't read as a closed outline with square corners. Try again, a bit slower."); return; }
   mode.value = 'select';
@@ -86,7 +105,7 @@ function drawn(sides: Side[] | null) {
     say(`Outline redrawn: ${sides.length} walls. Re-enter their lengths.`);
   }
 }
-function startPlace(def: string, preset?: string) { if (!st.room) return say('Add a room first.'); placing.value = { def, ...(preset ? { preset } : {}) }; mode.value = 'place'; st.view = 'plan'; }
+function startPlace(def: string, preset?: string) { picking.value = false; if (!st.room) return say('Add a room first.'); drawer.value = false; placing.value = { def, ...(preset ? { preset } : {}) }; mode.value = 'place'; st.view = 'plan'; }
 function place(at: Pt) {
   const pl = placing.value, r = st.room;
   if (!pl || !r) return;
@@ -104,12 +123,11 @@ function rotateSel() {
   const next = rs[(rs.indexOf(o.rot) + 1) % rs.length] as PlacedObject['rot'];
   st.edit((p) => updateObject(p, o.id, registry, { rot: next }));
 }
-function itemAct(what: 'rotate' | 'up' | 'down' | 'details' | 'remove' | 'duplicate') {
+function itemAct(what: 'rotate' | 'up' | 'down' | 'remove' | 'duplicate') {
   const o = selItem.value;
   if (!o) return;
   if (what === 'rotate') rotateSel();
   else if (what === 'up' || what === 'down') st.edit((p) => setLayer(p, o.id, what === 'up' ? 1 : -1));
-  else if (what === 'details') details();
   else if (what === 'duplicate') {
     let id = '';
     st.edit((p) => { id = duplicateObject(p, o.id)?.id ?? ''; });
@@ -123,11 +141,6 @@ function addCoveLights() {
   let n = 0;
   st.edit((p) => { n = addCove(p, r.id, registry).length; });
   say(n ? 'Added a cove: one LED strip right round the room, 5 cm in from the walls. Select it to drag its points.' : 'This room needs at least three walls for a cove.');
-}
-function details() {
-  tab.value = 'items';
-  // on a phone the panel sits below the view: bring the item's card into sight
-  setTimeout(() => document.querySelector('.right .sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
 function removeSel() { const o = selItem.value; if (o) { st.edit((p) => removeObject(p, o.id)); selObj.value = null; } }
 function cancelMode() { mode.value = 'select'; placing.value = null; drawing.value = null; }
@@ -145,7 +158,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 
 <template>
   <div v-if="!st.ready" class="loading">Loading…</div>
-  <div v-else class="wrap">
+  <div v-else class="wrap" :style="phone && kb ? { height: `calc(100dvh - ${kb}px)` } : undefined">
     <header class="top">
       <select class="home" :value="st.homeId ?? ''" aria-label="Home" @change="st.select(($event.target as HTMLSelectElement).value)">
         <option v-for="h in st.homes" :key="h.id" :value="h.id">{{ st.transient[h.id] ? `🔗 ${h.name} (shared)` : h.name }}</option>
@@ -212,42 +225,56 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
               <button :aria-pressed="st.view === '3d'" @click="st.view = '3d'">3D</button>
             </div>
             <template v-if="st.view === 'plan'">
-              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" :no-bar="phone" :can-rotate="rotations.length > 1" @act="itemAct" @wall="(id) => { selWall = id; if (id && !locked) tab = 'walls'; }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" @path="(id, pts) => st.edit((p) => setPath(p, id, registry, pts))" />
+              <PlanView v-if="st.room || mode === 'draw'" :mode="mode" :sel-wall="selWall" :sel-obj="selObj" :phone="phone" @wall="(id) => { selWall = id; if (id && !locked) { tab = 'walls'; drawer = true; } }" @obj="(id) => { selObj = id; if (id) tab = 'items'; }" @place="place" @move="moveItem" @drawn="drawn" @path="(id, pts) => st.edit((p) => setPath(p, id, registry, pts))" />
               <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
             </template>
             <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
             <View3D v-else :sel-obj="selObj" @select="(id) => { selObj = id; if (id) tab = 'items'; }" @move="(id, at) => { moveItem(id, at); }" />
-            <div v-if="st.view === '3d' && selItem && !phone" class="bar3d">
-              <b>{{ selItem.name }}</b>
-              <button v-if="rotations.length > 1" class="btn" @click="rotateSel">⟳ Rotate</button>
-              <button class="btn" @click="details">Sizes &amp; colour</button>
-              <button class="btn" @click="itemAct('duplicate')">⧉ Duplicate</button>
-              <button class="btn" aria-label="Done" @click="selObj = null">✓</button>
-            </div>
             <div v-if="mode !== 'select'" class="modebar"><b>{{ mode === 'place' ? 'Placing an item' : drawing ? `Drawing ${drawing.name}` : 'Redrawing the outline' }}</b><button class="btn" @click="cancelMode">Cancel</button></div>
           </div>
         </section>
-        <aside v-if="st.room" class="right">
+        <aside v-if="st.room" v-show="!phone || drawer" ref="aside" class="right" @click.capture="guard">
           <div class="tabs" role="tablist">
-            <button role="tab" :aria-selected="tab === 'walls'" @click="tab = 'walls'">{{ locked ? '🔒 ' : '' }}Walls &amp; openings</button>
-            <button role="tab" :aria-selected="tab === 'items'" @click="tab = 'items'">Items <small v-if="st.findings.some((f) => !f.ok && f.room === st.room?.id)" class="badge">!</small></button>
+            <button role="tab" :aria-selected="tab === 'walls'" @click="tab = 'walls'"><svg v-if="locked" class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>Walls &amp; openings</button>
+            <button role="tab" :aria-selected="tab === 'items'" @click="tab = 'items'">Items <small v-if="hasIssue" class="badge">!</small></button>
+            <button role="tab" :aria-selected="tab === 'snaps'" @click="tab = 'snaps'">Snapshots</button>
           </div>
+          <button class="grab" aria-label="Close panel" @click="drawer = false"><i></i></button>
           <template v-if="tab === 'walls'">
-            <p v-if="locked" class="locked">Layout done: walls and openings are locked. <button class="link" @click="setLocked(false)">Unlock to change them</button></p>
+            <button class="lockrow" role="switch" :aria-checked="locked" @click="setLocked(!locked)">
+              <span><b>Layout done</b><small>{{ locked ? 'Walls and openings are locked.' : 'Lock the walls once they are measured.' }}</small></span>
+              <i class="switch" :class="{ on: locked }"></i>
+            </button>
             <fieldset :disabled="locked" class="plain"><WallsPanel :sel-wall="selWall" @wall="(id) => (selWall = id)" /></fieldset>
           </template>
+          <SnapshotsPanel v-else-if="tab === 'snaps'" @say="say" />
           <template v-else>
-            <SnapshotsPanel @say="say" />
-            <ItemsPanel :sel-obj="selObj" @obj="(id) => (selObj = id)" @place="startPlace" />
             <ItemSheet v-if="!phone && selObj" docked :sel-obj="selObj" :can-rotate="rotations.length > 1" @act="itemAct" @obj="(id) => (selObj = id)" />
+            <ItemsPanel :sel-obj="selObj" :phone="phone" @obj="(id) => (selObj = id)" @add="picking = true" />
           </template>
           <p class="note store">Saved on this device{{ st.syncCfg ? ' and synced' : '' }}.</p>
         </aside>
       </div>
+      <nav v-if="phone && st.room && !kb" class="dock" aria-label="Panels">
+        <button :aria-pressed="drawer && tab === 'walls'" @click="dockTab('walls')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4h10v6h6v10z" /><path d="M9 20v-3M4 12h3" /></svg>
+          <span>Walls<svg v-if="locked" class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg></span>
+        </button>
+        <button :aria-pressed="drawer && tab === 'items'" @click="dockTab('items')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V8a2 2 0 012-2h10a2 2 0 012 2v3" /><path d="M3 13a2 2 0 014 0v2h10v-2a2 2 0 014 0v4H3z" /><path d="M6 17v2M18 17v2" /></svg>
+          <span>Items<i v-if="hasIssue" class="dot"></i></span>
+        </button>
+        <button :aria-pressed="drawer && tab === 'snaps'" @click="dockTab('snaps')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          <span>Snapshots</span>
+        </button>
+        <button class="add" @click="picking = true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Add item</span></button>
+      </nav>
     </template>
     <div v-else class="empty"><p>No homes yet.</p><button class="btn pri" @click="newHome">+ New home</button> <button class="btn" @click="st.importSample()">Open the sample</button></div>
 
     <ItemSheet v-if="sheet" :sel-obj="selObj" :can-rotate="rotations.length > 1" @act="itemAct" @obj="(id) => (selObj = id)" />
+    <ItemPicker v-if="picking" title="Add an item" :ids="allKinds" @pick="startPlace" @close="picking = false" />
     <SyncDialog v-if="dialog === 'sync'" @close="dialog = null" />
     <DataDialog v-if="dialog === 'data'" @close="dialog = null" />
     <NewRoom v-if="dialog === 'room'" @close="dialog = null" @create="createRoom" />
@@ -296,8 +323,6 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .views button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .fig { position: relative; height: calc(100dvh - 112px); min-height: 320px; margin-top: 8px; }
 .modebar { position: absolute; left: 8px; bottom: 44px; display: flex; gap: 8px; align-items: center; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
-.bar3d { position: absolute; left: 8px; bottom: 44px; z-index: 3; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 6px 8px; font-size: 13px; max-width: calc(100% - 16px); }
-.bar3d b { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .banner { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .banner.err { color: var(--red); }
 .ov { position: fixed; inset: 0; background: rgba(10, 12, 16, .7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
@@ -305,13 +330,16 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .ov .row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .ov .in { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; background: var(--bg); color: var(--ink); font: 13px ui-monospace, Menlo, monospace; }
 .err { color: var(--red); font-size: 13px; }
-.locked { font-size: 13px; background: var(--soft); border-radius: 9px; padding: 8px 10px; margin: 4px 0 8px; }
+.lockrow { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; min-height: 44px; border: 1px solid var(--line); background: var(--paper); border-radius: 11px; padding: 6px 10px; margin: 2px 0 8px; cursor: pointer; }
+.lockrow span { flex: 1; display: grid; } .lockrow small { color: var(--mut); font-size: 12px; }
+.lock { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; vertical-align: -1px; margin-right: 4px; }
+.grab, .dock { display: none; }
 .link { border: 0; background: none; color: var(--blue); cursor: pointer; font: inherit; padding: 0; }
 .plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .plain:disabled { opacity: .75; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 8px 0; }
-.tabs button { border: 0; background: none; color: var(--mut); padding: 8px 10px; cursor: pointer; font: 600 14px Inter, sans-serif; border-bottom: 2px solid transparent; }
+.tabs button { border: 0; background: none; color: var(--mut); padding: 8px 10px; min-height: 38px; cursor: pointer; font: 600 14px Inter, sans-serif; border-bottom: 2px solid transparent; }
 .tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--blue); }
 .badge { color: var(--red); }
 .empty { padding: 40px 16px; text-align: center; color: var(--mut); border: 1px dashed var(--line); border-radius: 14px; height: 100%; }
@@ -320,6 +348,35 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .fig.pinned > :deep(*:first-child) { border-radius: 14px; }
 .fig.pinned :deep(.msg) { display: none; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: 90vw; }
+@media (max-width: 999px) {
+  /* a phone is an app: the page never scrolls. Header, the view, then a bottom bar; panels open in a drawer between them */
+  .wrap { height: 100dvh; padding: 6px 10px 0; display: flex; flex-direction: column; overflow: hidden; }
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 6px; }
+  .left { flex: 1; min-height: 0; display: flex; }
+  .fig { flex: 1; height: auto; min-height: 0; margin: 0; }
+  .fig > :deep(*) { min-height: 0; }
+  .right { flex: 0 1 auto; max-height: 46%; overflow-y: auto; overscroll-behavior: contain; margin: 6px -10px 0; padding: 0 12px 8px; background: var(--bg); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+  .right .tabs, .right .store { display: none; }
+  .grab { display: flex; position: sticky; top: 0; z-index: 2; width: 100%; height: 22px; border: 0; background: var(--bg); align-items: center; justify-content: center; cursor: pointer; }
+  .grab i { width: 40px; height: 4px; border-radius: 4px; background: var(--line); }
+  .dock { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 4px; align-items: center; margin: 0 -10px; padding: 5px 10px calc(5px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line); }
+  .dock button { position: relative; min-height: 46px; border: 0; border-radius: 11px; background: none; color: var(--mut); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+  .dock button > svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .dock button[aria-pressed=true] { color: var(--blue); background: var(--soft); }
+  .dock .lock { width: 10px; height: 10px; margin: 0 0 0 3px; }
+  .dock .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--red); margin-left: 4px; vertical-align: 2px; }
+  .dock .add { flex-direction: row; gap: 5px; padding: 0 14px; background: var(--ink); color: var(--paper); font-size: 13px; }
+  .dock .add > svg { width: 17px; height: 17px; stroke-width: 2.4; }
+  .toast { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .modebar { top: 52px; bottom: auto; z-index: 3; }
+  .empty { height: auto; flex: 1; }
+}
+@media (max-width: 999px) and (orientation: landscape) and (max-height: 520px) {
+  /* a phone on its side: the drawer and the item sheet stand at the right */
+  .main { flex-direction: row; gap: 8px; }
+  .right { flex: 0 0 46%; max-height: none; margin: 0 -10px 0 0; border-radius: 16px 0 0 0; border-left: 1px solid var(--line); }
+  .fig.pinned { right: 50%; bottom: 0; padding-bottom: 8px; }
+}
 @media (min-width: 1000px) {
   .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 24px; align-items: start; }
   .left { position: sticky; top: 10px; }

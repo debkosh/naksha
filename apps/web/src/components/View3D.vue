@@ -352,6 +352,8 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
 .ic { width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ic[aria-pressed=true] { background: var(--blue); color: #fff; }
+/* narrow screens: the tools run down the right edge, clear of the view switch */
+@media (max-width: 479px) { .tb { flex-direction: column; } .ic { width: 38px; height: 38px; } }
 .watts { position: absolute; left: 8px; top: 52px; z-index: 2; background: rgba(20, 18, 16, .7); color: #f1ece4; padding: 3px 9px; border-radius: 8px; font-size: 12px; pointer-events: none; }
 .v3.moving { outline: 2px solid var(--blue); outline-offset: -2px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper); }

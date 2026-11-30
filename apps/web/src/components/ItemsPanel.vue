@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
-import ItemPicker from './ItemPicker.vue';
+import { computed, onMounted, reactive, watch } from 'vue';
 import { useStore } from '../lib/store';
-import { catalogue, registry } from '../lib/defs';
+import { registry } from '../lib/defs';
 
 /* The add menu and the list of items; the selected item is edited in ItemSheet. */
-defineProps<{ selObj: string | null }>();
-const emit = defineEmits<{ obj: [id: string | null]; place: [def: string, preset?: string] }>();
+defineProps<{ selObj: string | null; phone?: boolean }>();
+const emit = defineEmits<{ obj: [id: string | null]; add: [] }>();
 const st = useStore();
 const items = computed(() => st.solved?.v.objects ?? []);
-const all = catalogue.map((c) => c.id);
 
 /* each placed item as a small picture of itself, drawn a few at a time */
 const pics = reactive<Record<string, string>>({});
@@ -28,16 +26,15 @@ function fill() {
 }
 onMounted(async () => { draw = (await import('../lib/thumbs')).thumbOf as typeof draw; fill(); });
 watch(items, fill);
-const picking = ref(false);
-function pick(d: string, preset?: string) { picking.value = false; emit('place', d, preset); }
 </script>
 
 <template>
   <div>
-    <div class="row">
-      <button class="btn pri" @click="picking = true">+ Add item</button>
+    <div v-if="!phone" class="row">
+      <button class="btn pri" @click="emit('add')">+ Add item</button>
     </div>
-    <ul class="tiles">
+    <p v-if="!items.length" class="none">Nothing in this room yet. Add an item, then tap the plan where it goes.</p>
+    <ul class="tiles" :class="{ phone }">
       <li v-for="o in items" :key="o.id">
         <button :class="{ on: o.id === selObj, bad: st.findings.some((f) => !f.ok && (f.subject === o.id || f.other === o.id)) }" :title="o.name" @click="emit('obj', o.id)">
           <img v-if="pics[keyOf(o)]" :src="pics[keyOf(o)]" alt="" />
@@ -46,7 +43,6 @@ function pick(d: string, preset?: string) { picking.value = false; emit('place',
         </button>
       </li>
     </ul>
-    <ItemPicker v-if="picking" title="Add an item" :ids="all" @pick="pick" @close="picking = false" />
   </div>
 </template>
 
@@ -58,6 +54,8 @@ function pick(d: string, preset?: string) { picking.value = false; emit('place',
 .tiles button.bad { border-color: var(--red); }
 .tiles img, .tiles i { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; border-radius: 7px; background: var(--bg); }
 @media (min-width: 1000px) { .tiles { max-height: 46vh; } }
+.tiles.phone { max-height: none; overflow: visible; margin: 0; }
+.none { font-size: 13px; color: var(--mut); margin: 6px 0; }
 .tiles span { font-size: 10.5px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 select { min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); padding: 0 6px; max-width: 100%; }
 </style>
