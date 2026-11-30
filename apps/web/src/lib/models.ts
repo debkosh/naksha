@@ -297,6 +297,20 @@ function shoeCabinet(p: Record<string, unknown>, g: THREE.Group) {
   if (dh > 0) box(g, 120, 14, 10, xL + lw / 2, top - dh / 2, front + 9, acc);
 }
 
+/** A thin rod from a to b (mm, local frame). */
+function rod(g: THREE.Group, r: number, a: THREE.Vector3, b: THREE.Vector3, m: THREE.Material) {
+  const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(r * M, r * M, len * M, 10), m);
+  c.position.copy(a).add(b).multiplyScalar(0.5 * M);
+  c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  g.add(c);
+}
+function globe(g: THREE.Group, d: number, x: number, y: number, z: number, m: THREE.Material) {
+  const s = new THREE.Mesh(new THREE.SphereGeometry((d / 2) * M, 20, 14), m);
+  s.position.set(x * M, y * M, z * M);
+  g.add(s);
+}
+
 /** Build one item in its local frame. Fans add their blades to `spin`. */
 export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], lit = false): THREE.Group {
   const MAT = BASE;
@@ -352,6 +366,49 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     const pw = num(p.watts, 9) * PER_W;
     spot(g, lc, pw, 0, top - sh, 0, lit, on, -1, 60, 5);
     lamp(g, lc, pw * 0.15, 0, top - sh * 0.5, 0, lit, on, 3); // the glow through the petals, onto the ceiling too
+  } else if (o.def === 'pendant.globebar') {
+    // rod to a horizontal bar; opal globes alternate sitting on top of it and hanging just below
+    const L = num(p.length, 1105), n = Math.max(2, Math.round(num(p.globes, 7))), D = num(p.globeD, 155), drop = num(p.drop, 800), lc = hex(p.lightColor, '#ffd49a');
+    const metal = tint(hex(p.color, '#c9a24a'), 0.3), glass = on ? glow(lc, on, lit) : tint(hex(p.glass, '#f6f1e7'), 0.25);
+    const y = ceilingMm - drop;
+    cyl(g, 55, 22, 0, ceilingMm - 11, 0, metal, 24);
+    cyl(g, 6, drop, 0, ceilingMm - drop / 2, 0, metal, 10);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(9 * M, 9 * M, L * M, 10), metal);
+    bar.rotation.z = Math.PI / 2; bar.position.y = y * M; g.add(bar);
+    for (let i = 0; i < n; i++) {
+      const x = -L / 2 + D / 2 + (i * (L - D)) / (n - 1);
+      if (i % 2 === 0) { cyl(g, 28, 18, x, y + 18, 0, metal, 16); globe(g, D, x, y + D * 0.55, 0, glass); }
+      else { cyl(g, 4, D * 0.25, x, y - D * 0.125, 0, metal, 8); globe(g, D, x, y - D * 0.75, 0, glass); }
+    }
+    const pw = num(p.watts, 35) * PER_W;
+    spot(g, lc, pw * 0.7, 0, y - D * 1.25, 0, lit, on, -1, 70, 6);
+    lamp(g, lc, pw * 0.3, 0, y, 0, lit, on, 4);
+  } else if (o.def === 'pendant.sputnik') {
+    // rod to two brass hub balls; straight arms reach out, alternately up from the top hub and down from the lower one, each ending in a cup and an opal globe
+    const span = num(p.span, 600), n = Math.max(3, Math.round(num(p.globes, 6))), D = num(p.globeD, 150), drop = num(p.drop, 600), lc = hex(p.lightColor, '#ffd49a');
+    const metal = tint(hex(p.color, '#d4a843'), 0.3), glass = on ? glow(lc, on, lit) : tint(hex(p.glass, '#f6f1e7'), 0.25);
+    const hy = ceilingMm - drop, ly = hy - 140, R = span / 2 - D / 2;
+    cyl(g, 55, 22, 0, ceilingMm - 11, 0, metal, 24);
+    cyl(g, 7, drop, 0, ceilingMm - drop / 2, 0, metal, 10);
+    globe(g, 64, 0, hy, 0, metal);
+    globe(g, 56, 0, ly, 0, metal);
+    rod(g, 5, new THREE.Vector3(0, hy, 0), new THREE.Vector3(0, ly, 0), metal);
+    globe(g, 18, 0, ly - 36, 0, metal); // the little finial underneath
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, up = i % 2 === 0;
+      const cy = up ? hy + 100 - D / 2 : hy - 260 + D / 2 - D;
+      const gc = new THREE.Vector3(Math.cos(a) * R, cy, Math.sin(a) * R);
+      const from = new THREE.Vector3(0, up ? hy : ly, 0);
+      const dir = new THREE.Vector3().subVectors(gc, from).normalize();
+      const cup = gc.clone().addScaledVector(dir, -D / 2);
+      rod(g, 6, from, cup, metal);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(D * 0.22 * M, D * 0.12 * M, 16 * M, 16), metal);
+      c.position.copy(cup).multiplyScalar(M); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().negate()); g.add(c);
+      globe(g, D, gc.x, gc.y, gc.z, glass);
+    }
+    const pw = num(p.watts, 30) * PER_W;
+    spot(g, lc, pw * 0.6, 0, ly - 40, 0, lit, on, -1, 75, 6);
+    lamp(g, lc, pw * 0.4, 0, hy - 70, 0, lit, on, 5);
   } else if (o.def.startsWith('pendant.')) {
     const r = rectOf(o.local), len = r?.w ?? num(p.length, 1050), wid = r?.d ?? num(p.width, 80), bh = num(p.bodyH, 60), bottom = num(p.bottom, 1600);
     const finish: Record<string, string> = { walnut: '#6b4429', 'light-oak': '#c9a273', 'matte-black': '#1f1e1d', white: '#ece9e3' };

@@ -1,0 +1,116 @@
+{
+  "id": "pendant.sputnik",
+  "version": 1,
+  "name": "Sputnik pendant",
+  "category": "fixture",
+  "tags": [
+    "pendant",
+    "ceiling",
+    "light"
+  ],
+  "params": {
+    "span": {
+      "type": "length",
+      "default": 600,
+      "min": 300,
+      "max": 1500,
+      "label": "Spread, globe to globe"
+    },
+    "globes": {
+      "type": "int",
+      "default": 6,
+      "min": 3,
+      "max": 12,
+      "label": "Globes"
+    },
+    "globeD": {
+      "type": "length",
+      "default": 150,
+      "min": 80,
+      "max": 300,
+      "label": "Globe diameter"
+    },
+    "drop": {
+      "type": "length",
+      "default": 600,
+      "min": 100,
+      "max": 1500,
+      "step": 10,
+      "label": "Rod, ceiling to hub"
+    },
+    "color": {
+      "type": "color",
+      "default": "#d4a843",
+      "label": "Metal"
+    },
+    "glass": {
+      "type": "color",
+      "default": "#f6f1e7",
+      "label": "Glass"
+    },
+    "lightColor": {
+      "type": "color",
+      "default": "#ffd49a",
+      "label": "Light"
+    },
+    "watts": {
+      "type": "number",
+      "default": 30,
+      "min": 1,
+      "max": 300,
+      "step": 1,
+      "label": "Brightness, watts (all bulbs)"
+    },
+    "on": {
+      "type": "bool",
+      "default": true,
+      "label": "On"
+    }
+  },
+  "constraints": [
+    {
+      "expr": "room.ceiling - drop - globeD - 260 - 600",
+      "message": "The lowest globes would hang lower than 60 cm off the floor: shorten the rod."
+    }
+  ],
+  "mount": {
+    "surface": "ceiling",
+    "anchor": "centre",
+    "rotations": [
+      0
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "circle": {
+        "r": "span / 2"
+      }
+    },
+    "symbol": "light"
+  },
+  "zones": {
+    "supports": {
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  },
+  "body": {
+    "height": "globeD + 360",
+    "elev": "room.ceiling - drop - globeD - 260"
+  },
+  "presets": {
+    "lld5129-6": {
+      "label": "Sputnik, Rapidas LLD5129/6",
+      "params": {
+        "span": 600,
+        "globes": 6,
+        "globeD": 150,
+        "drop": 600
+      }
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "id": "pendant.globebar",
+  "version": 1,
+  "name": "Globe bar chandelier",
+  "category": "fixture",
+  "tags": [
+    "pendant",
+    "ceiling",
+    "light"
+  ],
+  "params": {
+    "length": {
+      "type": "length",
+      "default": 1105,
+      "min": 500,
+      "max": 2000,
+      "label": "Bar length"
+    },
+    "globes": {
+      "type": "int",
+      "default": 7,
+      "min": 3,
+      "max": 11,
+      "label": "Globes"
+    },
+    "globeD": {
+      "type": "length",
+      "default": 155,
+      "min": 80,
+      "max": 300,
+      "label": "Globe diameter"
+    },
+    "drop": {
+      "type": "length",
+      "default": 800,
+      "min": 100,
+      "max": 1500,
+      "step": 10,
+      "label": "Rod, ceiling to bar"
+    },
+    "color": {
+      "type": "color",
+      "default": "#c9a24a",
+      "label": "Metal"
+    },
+    "glass": {
+      "type": "color",
+      "default": "#f6f1e7",
+      "label": "Glass"
+    },
+    "lightColor": {
+      "type": "color",
+      "default": "#ffd49a",
+      "label": "Light"
+    },
+    "watts": {
+      "type": "number",
+      "default": 35,
+      "min": 1,
+      "max": 300,
+      "step": 1,
+      "label": "Brightness, watts (all bulbs)"
+    },
+    "on": {
+      "type": "bool",
+      "default": true,
+      "label": "On"
+    }
+  },
+  "constraints": [
+    {
+      "expr": "room.ceiling - drop - globeD * 1.25 - 600",
+      "message": "The lowest globes would hang lower than 60 cm off the floor: shorten the rod."
+    }
+  ],
+  "mount": {
+    "surface": "ceiling",
+    "anchor": "centre",
+    "rotations": [
+      0,
+      90
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "length",
+        "d": "globeD"
+      }
+    },
+    "symbol": "light"
+  },
+  "zones": {
+    "supports": {
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  },
+  "body": {
+    "height": "globeD * 2.3",
+    "elev": "room.ceiling - drop - globeD * 1.25"
+  },
+  "presets": {
+    "twixle-7": {
+      "label": "Globe bar, twixle 7 globes (110.5 cm)",
+      "params": {
+        "length": 1105,
+        "globes": 7,
+        "globeD": 155,
+        "drop": 800
+      }
+    }
+  }
+}
