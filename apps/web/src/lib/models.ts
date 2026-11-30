@@ -479,22 +479,65 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
     const r = rectOf(o.local), wid = num(p.width, r?.d ?? 17), th = Math.max(o.heightMm, 4), lc = hex(p.lightColor, '#ffcf90');
     // a line of runs (or, for older data, one run the footprint's length)
     const q = o.path?.pts ?? [{ x: -(r?.w ?? 1000) / 2, y: 0 }, { x: (r?.w ?? 1000) / 2, y: 0 }];
-    const runs = q.map((a, i) => [a, q[i + 1] ?? (o.path?.closed && q.length > 2 ? q[0]! : null)] as const).filter((x): x is readonly [Pt, Pt] => !!x[1]);
+    const runs = q.map((a, i) => [a, q[i + 1] ?? (o.path?.closed && q.length > 2 ? q[0]! : null)] as const).filter((x): x is readonly [Pt, Pt] => !!x[1] && Math.hypot(x[1].x - x[0].x, x[1].y - x[0].y) >= 1);
+    const effect = String(p.effect ?? 'solid'), live = on && effect !== 'solid';
+    const total = runs.reduce((t, [a, b]) => t + Math.hypot(b.x - a.x, b.y - a.y), 0);
+    // addressable effects: the strip is drawn as "pixels" (about 10 cm each, at most 240) that the tick recolours
+    const pxLen = Math.max(100, total / 240);
+    const pixels: { m: THREE.MeshStandardMaterial; u: number; seed: number }[] = [];
+    const lights: { l: THREE.RectAreaLight; from: number; to: number }[] = [];
+    let along = 0;
     for (const [a, b] of runs) {
       const len = Math.hypot(b.x - a.x, b.y - a.y);
-      if (len < 1) continue;
       const run = new THREE.Group();
       run.position.set(((a.x + b.x) / 2) * M, 0, ((a.y + b.y) / 2) * M);
       run.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
-      box(run, len + wid, th, wid, 0, o.elevMm + th / 2, 0, glow(lc, on, lit)); // overlapping at corners
+      if (!live) box(run, len + wid, th, wid, 0, o.elevMm + th / 2, 0, glow(lc, on, lit)); // overlapping at corners
+      else {
+        const n = Math.max(1, Math.round(len / pxLen)), each = len / n;
+        for (let k = 0; k < n; k++) {
+          const m = new THREE.MeshStandardMaterial({ color: lc, emissive: lc, emissiveIntensity: lit ? 2.2 : 0.9, roughness: 0.5 });
+          box(run, each + (k === 0 || k === n - 1 ? wid / 2 : 0), th, wid, -len / 2 + each * (k + 0.5), o.elevMm + th / 2, 0, m);
+          pixels.push({ m, u: along + each * (k + 0.5), seed: Math.random() * 1000 });
+        }
+      }
       // one continuous source the length of the run, washing up onto the ceiling (no hot spots)
       if (lit && on) {
         const area = new THREE.RectAreaLight(lc, num(p.wattsPerM, 10) * 0.45, len * M, Math.max(wid, 20) * M);
         area.position.set(0, (o.elevMm + th + 2) * M, 0);
         area.rotation.x = Math.PI / 2; // a light's −z is where it shines: turn it to face up
         run.add(area);
+        lights.push({ l: area, from: along, to: along + len });
       }
+      along += len;
       g.add(run);
+    }
+    if (live && pixels.length) {
+      const c1 = new THREE.Color(lc), c2 = new THREE.Color(hex(p.color2, '#4f7dff')), sp = num(p.speed, 5) / 5, L = Math.max(total, 1);
+      const tmp = new THREE.Color(), sum = new THREE.Color();
+      const colour = (u: number, seed: number, t: number, out: THREE.Color) => {
+        const f = u / L;
+        switch (effect) {
+          case 'gradient': return out.copy(c1).lerp(c2, 0.5 - 0.5 * Math.cos(f * Math.PI * 2 + t * sp * 0.3));
+          case 'rainbow': return out.setHSL((f + t * sp * 0.08) % 1, 1, 0.55);
+          case 'chase': { const head = (t * sp * 900) % L, d = (head - u + L) % L; return out.copy(c2).multiplyScalar(0.06).lerp(c1, Math.exp(-d / 350)); }
+          case 'breathe': return out.copy(c1).multiplyScalar(0.2 + 0.8 * (0.5 + 0.5 * Math.sin(t * sp * 1.6)));
+          case 'twinkle': { const s = Math.max(0, Math.sin(t * sp * 1.7 + seed)); return out.copy(c1).multiplyScalar(0.25).lerp(c2, s ** 12); }
+          case 'fire': { const n = 0.5 + 0.25 * Math.sin(t * sp * 7 + seed) + 0.25 * Math.sin(t * sp * 11.3 + seed * 1.7); return out.setHSL(0.02 + 0.08 * n, 1, 0.25 + 0.3 * n); }
+          default: return out.copy(c1);
+        }
+      };
+      const tick = new THREE.Object3D();
+      tick.userData.tick = (t: number) => {
+        for (const px of pixels) { colour(px.u, px.seed, t, tmp); px.m.color.copy(tmp); px.m.emissive.copy(tmp); }
+        for (const L2 of lights) { // each run's wash takes the average colour of its pixels
+          sum.setRGB(0, 0, 0); let n = 0;
+          for (const px of pixels) if (px.u >= L2.from && px.u < L2.to) { colour(px.u, px.seed, t, tmp); sum.add(tmp); n++; }
+          if (n) L2.l.color.copy(sum.multiplyScalar(1 / n));
+        }
+      };
+      tick.userData.tick(0);
+      spin.push(tick);
     }
   } else if (o.tags.includes('light')) {
     const s = o.local, rr = 'circle' in s ? s.circle.r : 75, lc = hex(p.lightColor, '#fff1dc');

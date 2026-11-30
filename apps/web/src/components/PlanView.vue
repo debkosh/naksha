@@ -19,11 +19,14 @@ const model = computed(() => {
 });
 
 /* view box: fit the room, then zoom and pan (in mm) */
+const LABEL_PX = 84, GAP_PX = 40;
 const base = computed(() => {
   const b = model.value?.bounds ?? { x0: 0, y0: 0, x1: 4000, y1: 3000 };
   const w = b.x1 - b.x0 || 1, h = b.y1 - b.y0 || 1;
   const pad = Math.max(w, h) * 0.14 + 300;
-  const scale = Math.min(size.value.w / (w + 2 * pad), size.value.h / (h + 2 * pad));
+  // item names sit in a column either side of the room: leave them room on screen
+  const side = 2 * (LABEL_PX + GAP_PX), fitW = size.value.w - side > 110 ? (size.value.w - side) / (w + 400) : size.value.w / (w + 2 * pad);
+  const scale = Math.min(fitW, size.value.h / (h + 2 * pad));
   return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, scale };
 });
 /** mm per screen pixel: labels and strokes use it to keep a constant on-screen size. */
@@ -281,6 +284,36 @@ const ptAt = computed(() => {
   const sx = ((q.x - x0) / w) * size.value.w, sy = ((q.y - y0) / h) * size.value.h;
   return { left: Math.min(Math.max(sx - 60, 6), size.value.w - 126), top: sy > 70 ? sy - 52 : sy + 22 };
 });
+/*
+ * Item names as call-outs: a column on each side of the room (kept on screen when zoomed in),
+ * each name level with its item where it can be, pushed apart where they would overlap, with
+ * a thin line to the item. Tapping a name selects its item, however thin the item is.
+ */
+const short = (t: string) => (t.length > 16 ? t.slice(0, 15) + '…' : t);
+const labels = computed(() => {
+  const m = model.value, b = m?.bounds;
+  if (!m || !b) return [];
+  const [vx, vy, vw, vh] = vb.value as [number, number, number, number], u = upx.value;
+  const gap = fs.value * 0.8 * 1.45, mid = (b.x0 + b.x1) / 2;
+  // columns at the screen's edges, leaving the space next to the walls for their lengths
+  const lx = Math.min(vx + (LABEL_PX + 8) * u, b.x0 - GAP_PX * u), rx = Math.max(vx + vw - (LABEL_PX + 8) * u, b.x1 + GAP_PX * u);
+  const rows = m.objects.map((d) => {
+    const q = d.o.path?.pts, at = q && q.length > 1 ? { x: (q[0]!.x + q[1]!.x) / 2, y: (q[0]!.y + q[1]!.y) / 2 } : d.centre;
+    return { d, at, left: at.x < mid };
+  }).filter((r) => r.at.x >= vx && r.at.x <= vx + vw && r.at.y >= vy && r.at.y <= vy + vh);
+  const out: { id: string; text: string; x: number; y: number; at: Pt; left: boolean; furn: boolean; bad: boolean }[] = [];
+  for (const left of [true, false]) {
+    const col = rows.filter((r) => r.left === left).sort((a, c) => a.at.y - c.at.y);
+    const ys = col.map((r) => r.at.y);
+    const top = vy + 52 * u; // under the view switch and zoom buttons
+    if (ys.length) ys[0] = Math.max(ys[0]!, top);
+    for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + gap);
+    const bottom = vy + vh - gap;
+    if (ys.length && ys.at(-1)! > bottom) { ys[ys.length - 1] = bottom; for (let i = ys.length - 2; i >= 0; i--) ys[i] = Math.min(ys[i]!, ys[i + 1]! - gap); }
+    col.forEach((r, i) => out.push({ id: r.d.o.id, text: short(r.d.o.name), x: left ? lx : rx, y: ys[i]!, at: r.at, left, furn: r.d.o.snapshot.tags.includes('furniture'), bad: r.d.bad }));
+  }
+  return out;
+});
 defineExpose({ fit, zoomBy });
 </script>
 
@@ -324,7 +357,13 @@ defineExpose({ fit, zoomBy });
           </template>
           <template v-if="d.o.path?.pts.length">
             <component :is="d.o.path.closed ? 'polygon' : 'polyline'" :points="linePts(selPath?.id === d.o.id ? selPath.pts : d.o.path.pts)" class="hit" :stroke-width="16 * upx" />
-            <component :is="d.o.path.closed ? 'polygon' : 'polyline'" :points="linePts(selPath?.id === d.o.id ? selPath.pts : d.o.path.pts)" class="sline" :class="{ off: d.o.params.on === false }" :style="{ stroke: String(d.o.params.lightColor ?? '#ffcf90') }" :stroke-width="(d.o.id === selObj ? 6 : 4) * upx" />
+            <defs v-if="d.o.params.effect === 'rainbow' || d.o.params.effect === 'gradient'">
+              <linearGradient :id="'sg' + d.o.id" gradientUnits="userSpaceOnUse" :x1="d.foot.kind === 'poly' ? Math.min(...d.foot.pts.map((q) => q.x)) : 0" :x2="d.foot.kind === 'poly' ? Math.max(...d.foot.pts.map((q) => q.x)) : 1" y1="0" y2="0">
+                <template v-if="d.o.params.effect === 'rainbow'"><stop v-for="(c, k) in ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#af52de']" :key="k" :offset="k / 6" :stop-color="c" /></template>
+                <template v-else><stop offset="0" :stop-color="String(d.o.params.lightColor ?? '#ffcf90')" /><stop offset="1" :stop-color="String(d.o.params.color2 ?? '#4f7dff')" /></template>
+              </linearGradient>
+            </defs>
+            <component :is="d.o.path.closed ? 'polygon' : 'polyline'" :points="linePts(selPath?.id === d.o.id ? selPath.pts : d.o.path.pts)" class="sline" :class="{ off: d.o.params.on === false }" :style="{ stroke: d.o.params.effect === 'rainbow' || d.o.params.effect === 'gradient' ? `url(#sg${d.o.id})` : String(d.o.params.lightColor ?? '#ffcf90') }" :stroke-width="(d.o.id === selObj ? 6 : 4) * upx" />
           </template>
           <component :is="shapeEl(d.foot)!.tag" v-if="shapeEl(d.foot) && !d.o.path" v-bind="shapeEl(d.foot)!.attrs" class="foot" :stroke-width="(d.o.id === selObj ? 2.6 : 1.3) * upx" />
           <circle v-if="d.o.snapshot.symbol === 'plant'" :cx="d.centre.x" :cy="d.centre.y" :r="Math.max(40, ('circle' in d.o.snapshot.footprint ? d.o.snapshot.footprint.circle.r : 200) * 0.55)" class="leaf" />
@@ -335,13 +374,18 @@ defineExpose({ fit, zoomBy });
           <g v-if="d.o.snapshot.symbol === 'fan'">
             <line v-for="a in [0, 2.094, 4.189]" :key="a" :x1="d.centre.x" :y1="d.centre.y" :x2="d.centre.x + Math.cos(a - 1.571) * 11 * upx" :y2="d.centre.y + Math.sin(a - 1.571) * 11 * upx" class="sym" :stroke-width="2.4 * upx" />
           </g>
-          <text v-if="d.o.path?.pts.length" :x="(d.o.path.pts[0]!.x + d.o.path.pts[1]!.x) / 2" :y="(d.o.path.pts[0]!.y + d.o.path.pts[1]!.y) / 2 + 14 * upx" text-anchor="middle" :font-size="fs * 0.8" class="name" :stroke-width="3 * upx">{{ d.o.name }}</text>
-          <template v-else>
-            <text :x="d.centre.x" :y="d.centre.y + (d.o.snapshot.tags.includes('furniture') ? fs * 0.3 : 22 * upx)" text-anchor="middle" :font-size="fs * 0.8" class="name" :stroke-width="3 * upx">{{ d.o.name }}</text>
-            <circle :cx="d.centre.x" :cy="d.centre.y" :r="22 * upx" fill="transparent" />
-          </template>
+          <circle v-if="!d.o.path?.pts.length" :cx="d.centre.x" :cy="d.centre.y" :r="22 * upx" fill="transparent" />
         </g>
       </template>
+      <!-- names: call-outs at the sides with thin lines to their items -->
+      <g v-if="model && mode === 'select'" class="callouts">
+        <g v-for="l in labels" :key="'l' + l.id" :data-obj="l.id" class="co" :class="{ on: l.id === selObj, furn: l.furn, bad: l.bad }">
+          <line :x1="l.x + (l.left ? 3 : -3) * upx" :y1="l.y" :x2="l.at.x" :y2="l.at.y" class="lead" :stroke-width="(l.id === selObj ? 1.4 : 0.7) * upx" />
+          <circle :cx="l.at.x" :cy="l.at.y" :r="2.2 * upx" class="leadot" />
+          <rect :x="l.left ? l.x - LABEL_PX * upx : l.x" :y="l.y - fs * 0.62" :width="LABEL_PX * upx" :height="fs * 1.15" fill="transparent" />
+          <text :x="l.x" :y="l.y + fs * 0.28" :text-anchor="l.left ? 'end' : 'start'" :font-size="fs * 0.8" class="name" :stroke-width="3 * upx">{{ l.text }}</text>
+        </g>
+      </g>
       <!-- the selected line's handles, over everything -->
       <g v-if="selPath && (!dragAt || dragAt.id !== selPath.id)">
         <g v-for="(m, k) in selPath.mids" :key="'m' + k" :data-mid="k" class="mid">
@@ -422,7 +466,11 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: non
 .sym { stroke: var(--blue); stroke-linecap: round; }
 .dim { stroke: var(--furnl); }
 .name { fill: var(--blue); stroke: var(--paper); paint-order: stroke; font-weight: 600; }
-.obj.furn .name { fill: var(--furnl); }
+.co .name { fill: var(--blue); } .co.furn .name { fill: var(--furnl); } .co.bad .name { fill: var(--red); }
+.co { cursor: pointer; }
+.co.on .name { fill: var(--ink); font-weight: 700; }
+.lead { stroke: var(--mut); opacity: .55; } .co.on .lead { stroke: var(--blue); opacity: 1; }
+.leadot { fill: var(--mut); opacity: .7; } .co.on .leadot { fill: var(--blue); opacity: 1; }
 .stroke { fill: none; stroke: var(--blue); stroke-linecap: round; stroke-linejoin: round; }
 .bar { position: absolute; z-index: 4; display: flex; gap: 2px; background: var(--paper); border: 1px solid var(--blue); border-radius: 10px; padding: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 .bar button { min-width: 38px; min-height: 36px; border: 0; background: none; color: var(--ink); border-radius: 8px; font-size: 16px; cursor: pointer; }

@@ -13,7 +13,7 @@ const emit = defineEmits<{ act: [what: 'rotate' | 'up' | 'down' | 'remove' | 'du
 const { st, sel, def, params, problems, findings, anchorRows, setParam, setPreset, rename, setOffset, setAnchorWall, fmt } = useItemEdit(toRef(props, 'selObj'));
 const u = computed(() => st.unit);
 
-const LIGHT = new Set(['watts', 'wattsPerM', 'on']);
+const LIGHT = new Set(['watts', 'wattsPerM', 'on', 'effect', 'color2', 'speed']);
 const sizeP = computed(() => params.value.filter(([k, p]) => (p.type === 'length' || p.type === 'int' || p.type === 'number' || p.type === 'angle') && !LIGHT.has(k) && !(k === 'length' && sel.value?.path)));
 const line = computed(() => (st.home?.objects.find((o) => o.id === props.selObj)?.path) ?? null);
 function setClosed(c: boolean) { const o = sel.value, l = line.value; if (o && l) st.edit((p) => setPath(p, o.id, registry, l.pts, c)); }
@@ -151,7 +151,7 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
             <option v-for="c in activeAnchor.choices" :key="c.w.id" :value="c.w.id">wall {{ c.name }}</option>
           </select>
         </div>
-        <div v-if="activeAnchor || (activeParam && activeParam[1].type !== 'color' && activeParam[1].type !== 'bool')" class="ctl">
+        <div v-if="activeAnchor || (activeParam && activeParam[1].type !== 'color' && activeParam[1].type !== 'bool' && activeParam[1].type !== 'enum')" class="ctl">
           <button class="st" aria-label="Less" @click="step(-1)">−</button>
           <LenInput v-if="activeAnchor" :value="activeAnchor.m" :unit="u" :placeholder="'≈' + formatLength(activeAnchor.a.estMm, u)" label="Distance from the wall" @commit="(mm) => setOffset(activeAnchor!.i, mm)" />
           <LenInput v-else-if="activeParam![1].type === 'length'" :value="Number(sel.params[activeParam![0]] ?? activeParam![1].default)" :unit="u" :label="activeParam![1].label ?? activeParam![0]" @commit="(mm) => mm != null && setParam(activeParam![0], mm)" />
@@ -159,6 +159,9 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
           <button class="st" aria-label="More" @click="step(1)">+</button>
         </div>
         <p v-if="activeAnchor" class="note">Square to the wall, to the {{ activeAnchor.a.ref === 'edge' ? 'nearest edge (0 = against it)' : 'centre' }}.</p>
+        <div v-if="activeParam && activeParam[1].type === 'enum'" class="ctl opts">
+          <button v-for="op in activeParam[1].options" :key="op" class="tog" :aria-pressed="String(sel.params[activeParam[0]] ?? activeParam[1].default) === op" @click="setParam(activeParam![0], op)">{{ op[0]!.toUpperCase() + op.slice(1) }}</button>
+        </div>
         <div v-if="activeParam && activeParam[1].type === 'bool'" class="ctl">
           <button class="tog" :aria-pressed="!!sel.params[activeParam[0]]" @click="setParam(activeParam[0], !sel.params[activeParam[0]])">{{ sel.params[activeParam[0]] ? 'On' : 'Off' }}</button>
         </div>
@@ -234,6 +237,7 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 .tog { min-height: 40px; min-width: 72px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-weight: 600; cursor: pointer; }
 .tog[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .sws { flex-wrap: wrap; gap: 6px; }
+.opts { flex-wrap: wrap; gap: 6px; } .opts .tog { min-width: 0; padding: 0 12px; min-height: 36px; }
 .swb { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); padding: 0; cursor: pointer; }
 .swb[aria-pressed=true], .lt[aria-pressed=true] { outline: 2px solid var(--blue); outline-offset: 2px; }
 input.swb { padding: 2px; background: var(--bg); }

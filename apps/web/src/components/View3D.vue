@@ -314,7 +314,7 @@ onMounted(() => {
   let last = performance.now();
   const loop = (t: number) => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    for (const s of spinners) s.rotation.y += dt * 8;
+    for (const s of spinners) { if (s.userData.tick) s.userData.tick(t / 1000); else s.rotation.y += dt * 8; } // fans turn; addressable strips run their effect
     controls.update();
     renderer!.render(scene, camera);
     raf = requestAnimationFrame(loop);

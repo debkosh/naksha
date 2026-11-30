@@ -15,11 +15,18 @@ const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
 const cache = new Map<string, string>();
 
 export function thumb(def: string, preset?: string): string {
-  const key = `${def}|${preset ?? ''}`;
+  const d = registry.get(def);
+  return draw(def, { ...defaults(d), ...(preset ? d.presets[preset]?.params : {}) }, `${def}|${preset ?? ''}`);
+}
+/** A picture of a placed item with its own sizes and colours. */
+export function thumbOf(def: string, params: Record<string, ParamValue>): string {
+  const d = registry.get(def);
+  return draw(def, { ...defaults(d), ...params, on: true }, `${def}|${JSON.stringify(params)}`);
+}
+function draw(def: string, params: Record<string, ParamValue>, key: string): string {
   const hit = cache.get(key);
   if (hit) return hit;
   const d = registry.get(def);
-  const params: Record<string, ParamValue> = { ...defaults(d), ...(preset ? d.presets[preset]?.params : {}) };
   const ceilingMm = 2700;
   const snap = snapshot(d, params, { ceilingMm });
   const item = {
