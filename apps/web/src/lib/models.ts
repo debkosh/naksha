@@ -527,9 +527,9 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
         switch (effect) {
           case 'gradient': return out.copy(c1).lerp(c2, 0.5 - 0.5 * Math.cos(f * Math.PI * 2 + t * sp * 0.3));
           case 'rainbow': return out.setHSL((f + t * sp * 0.08) % 1, 1, 0.55);
-          case 'chase': { const head = (t * sp * 900) % L, d = (head - u + L) % L; return out.copy(c2).multiplyScalar(0.06).lerp(c1, Math.exp(-d / 350)); }
+          case 'chase': { const head = (t * sp * 900) % L, d = (head - u + L) % L; return out.copy(c2).lerp(c1, Math.exp(-d / 600)); } // like WLED: colour 1 runs over colour 2
           case 'breathe': return out.copy(c1).multiplyScalar(0.2 + 0.8 * (0.5 + 0.5 * Math.sin(t * sp * 1.6)));
-          case 'twinkle': { const s = Math.max(0, Math.sin(t * sp * 1.7 + seed)); return out.copy(c1).multiplyScalar(0.25).lerp(c2, s ** 12); }
+          case 'twinkle': { const s = Math.max(0, Math.sin(t * sp * 1.7 + seed)); return out.copy(c1).multiplyScalar(0.6).lerp(c2, s ** 12); }
           case 'fire': { const n = 0.5 + 0.25 * Math.sin(t * sp * 7 + seed) + 0.25 * Math.sin(t * sp * 11.3 + seed * 1.7); return out.setHSL(0.02 + 0.08 * n, 1, 0.25 + 0.3 * n); }
           default: return out.copy(c1);
         }
