@@ -3,6 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <script>
+      /* interface size chosen on this device (see src/lib/uiscale.ts), applied before first paint */
+      try { var s = Number(localStorage.getItem('naksha.uiScale')); if (s && s !== 1) { var l = matchMedia('(orientation: landscape)').matches, w = (l ? Math.max : Math.min)(screen.width, screen.height); document.querySelector('meta[name=viewport]').content = 'width=' + Math.round(w / s) + ',initial-scale=' + s + ',viewport-fit=cover'; } } catch (e) {}
+    </script>
     <title>Naksha</title>
     <meta name="description" content="Measure-first room planner. Free, open source, works offline." />
     <meta name="theme-color" content="#1c2026" />

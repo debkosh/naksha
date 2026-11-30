@@ -9,6 +9,7 @@ const View3D = defineAsyncComponent(() => import('./components/View3D.vue'));
 import WallsPanel from './components/WallsPanel.vue';
 import ItemsPanel from './components/ItemsPanel.vue';
 import ItemSheet from './components/ItemSheet.vue';
+import { STEPS, setScale, stepScale, uiScale } from './lib/uiscale';
 import SnapshotsPanel from './components/SnapshotsPanel.vue';
 import SyncDialog from './components/SyncDialog.vue';
 import DataDialog from './components/DataDialog.vue';
@@ -156,6 +157,12 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
           <button :disabled="!st.home" @click="renameHome">Rename home</button>
           <button :disabled="!st.home" class="warn" @click="deleteHome">Delete home</button>
           <button @click="dialog = 'data'">Export / import</button>
+          <div class="scale" @click.stop>
+            <span>Interface size</span>
+            <button aria-label="Smaller" :disabled="uiScale === STEPS[0]" @click="stepScale(-1)">A−</button>
+            <button class="pct" title="Back to 100%" @click="setScale(1)">{{ Math.round(uiScale * 100) }}%</button>
+            <button aria-label="Bigger" :disabled="uiScale === STEPS[STEPS.length - 1]" @click="stepScale(1)">A+</button>
+          </div>
         </div>
       </details>
       <span class="sp"></span>
@@ -253,7 +260,12 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .menu { position: relative; } .menu summary { list-style: none; cursor: pointer; } .menu summary::-webkit-details-marker { display: none; }
 .pop { position: absolute; z-index: 10; top: 110%; left: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: grid; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
 .pop button { text-align: left; border: 0; background: none; color: var(--ink); padding: 8px 10px; border-radius: 8px; cursor: pointer; font: inherit; }
-.pop button:hover { background: var(--soft); } .pop .warn { color: var(--red); }
+.pop button:hover { background: var(--soft); }
+.scale { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border-top: 1px solid var(--line); margin-top: 4px; }
+.scale span { flex: 1; font-size: 13px; color: var(--mut); }
+.pop .scale button { padding: 6px 8px; border: 1px solid var(--line); text-align: center; min-width: 38px; font-weight: 600; }
+.pop .scale .pct { border: 0; font-weight: 500; min-width: 48px; }
+.pop .scale button:disabled { opacity: .4; } .pop .warn { color: var(--red); }
 .floors, .rooms { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; align-items: center; }
 .chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 5px 12px; min-height: 34px; cursor: pointer; font: inherit; font-size: 14px; }
 .chip[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
