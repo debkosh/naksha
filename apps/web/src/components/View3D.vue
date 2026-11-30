@@ -3,17 +3,15 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { updateObject } from '@debkosh/naksha-core';
 import { useStore } from '../lib/store';
-import { registry } from '../lib/defs';
 import { placeLevel, placeRoom, type PlacedRoom } from '../lib/level';
 import { buildItem } from '../lib/models';
 
 /*
  * 3D from the same model. Day: the room has a ceiling (seen only from inside, so you can
  * still look down into it) and the sun casts shadows, so daylight comes in only through the
- * windows and openings. Night: only the room's own lights. Tap a light to cycle it
- * warm → natural → cool → off.
+ * windows and openings. Night: only the room's own lights; a
+ * tapped light is changed in the item panel.
  */
 const st = useStore();
 const props = defineProps<{ selObj: string | null }>();
@@ -23,7 +21,6 @@ const whole = ref(false);
 const night = ref(false);
 /** Move items: the camera is locked and dragging moves an item. Off: dragging moves the camera. */
 const moving = ref(false);
-const note = ref('');
 const litNote = ref('');
 let hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, framed = '';
 const noGL = ref(false);
@@ -39,7 +36,6 @@ const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfd8e6, transparent: true, opacity: 0.2 });
 
 /** Light colours a tap cycles through. */
-const TEMPS = [{ name: 'warm', c: '#ffd49a' }, { name: 'natural', c: '#fff1dc' }, { name: 'cool', c: '#e3eeff' }];
 
 function slab(a: { x: number; y: number }, b: { x: number; y: number }, z0: number, z1: number, thick: number, out: { x: number; y: number }, mat: THREE.Material, shadow = true) {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -227,8 +223,8 @@ function build() {
 
 /*
  * Pointer on the canvas. Press on an item and drag: it slides (across the floor, or along the
- * ceiling for ceiling items) and is saved where you let go. A quick tap selects it, and
- * switches a light warm → natural → cool → off. Press anywhere else and drag: orbit.
+ * ceiling for ceiling items) and is saved where you let go. A quick tap selects it; a tap
+ * on nothing clears the selection. Press anywhere else and drag: orbit.
  */
 let downAt: { x: number; y: number } | null = null;
 let drag: { g: THREE.Object3D; id: string; plane: THREE.Plane; offset: THREE.Vector3; moved: boolean; place: { x: number; y: number; rot: number } } | null = null;
@@ -279,23 +275,10 @@ function onUp(e: PointerEvent) {
   }
   if (!downAt || !renderer || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) { downAt = null; return; }
   downAt = null;
+  // a tap selects an item (its panel changes it); a tap on nothing lets go of the selection
   const it = itemAt(e);
-  if (!it) return;
-  // a light: switch it (and select it); anything else: select it to rotate or resize
-  if (it.g.userData.isLight) cycle(it.g.userData.itemId as string);
-  emit('select', it.g.userData.itemId as string);
+  emit('select', it ? (it.g.userData.itemId as string) : null);
 }
-function cycle(id: string) {
-  const it = st.home?.objects.find((x) => x.id === id);
-  if (!it) return;
-  const on = it.params.on !== false;
-  const i = TEMPS.findIndex((t) => t.c === String(it.params.lightColor ?? '').toLowerCase());
-  const next = !on ? { on: true, t: TEMPS[0]! } : i < 0 ? { on: true, t: TEMPS[1]! } : i < TEMPS.length - 1 ? { on: true, t: TEMPS[i + 1]! } : { on: false, t: TEMPS[0]! };
-  st.edit((p) => updateObject(p, id, registry, { params: { on: next.on, ...(next.on ? { lightColor: next.t.c } : {}) } }));
-  note.value = `${it.name}: ${next.on ? next.t.name : 'off'}`;
-  setTimeout(() => { if (note.value.startsWith(it.name)) note.value = ''; }, 1800);
-}
-
 onMounted(() => {
   const el = host.value!;
   try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch { renderer = null; noGL.value = true; return; }
@@ -351,9 +334,7 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
         <button :aria-pressed="night" @click="night = true">☾ Night</button>
       </div>
     </div>
-    <div v-if="note" class="note" role="status">{{ note }}</div>
-    <div v-if="night && litNote" class="watts">{{ litNote }}</div>
-    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? 'Night: only the room’s own lights. Tap a light to switch it warm → natural → cool → off.' : 'Day: sunlight comes in through the openings. Drag to look around. Turn on Move items to drag things; tap to select or switch a light.' }}</div>
+    <div class="msg">{{ noGL ? '3D needs WebGL, which this browser has turned off.' : night ? `Night: only the room’s own lights${litNote ? ' · ' + litNote : ''}. Tap a light to change it.` : 'Day: sunlight comes in through the openings. Drag to look around; tap an item to change it. Turn on Move items to drag things.' }}</div>
   </div>
 </template>
 
@@ -367,8 +348,6 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper); }
 .seg button { border: 0; background: none; color: var(--ink); padding: 0 12px; min-height: 36px; cursor: pointer; font: 600 13px Inter, sans-serif; }
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
-.note { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); background: rgba(20, 18, 16, .8); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; z-index: 2; }
-.watts { position: absolute; top: 12px; right: 12px; background: rgba(20, 18, 16, .7); color: #f1ece4; padding: 4px 10px; border-radius: 8px; font-size: 12px; z-index: 2; }
 .msg { position: absolute; inset: auto 0 0 0; padding: 8px; color: #333; font-size: 12px; text-align: center; pointer-events: none; background: rgba(255, 255, 255, .55); }
 .v3.night .msg { color: #ddd; background: rgba(0, 0, 0, .4); }
 </style>

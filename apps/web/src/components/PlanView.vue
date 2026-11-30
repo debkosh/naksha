@@ -161,7 +161,7 @@ function up(e: PointerEvent) {
     if (props.mode === 'place') { emit('place', p); return; }
     const wallId = (e.target as Element).closest('[data-wall]')?.getAttribute('data-wall');
     emit('wall', wallId ?? null);
-    if (!wallId) emit('obj', null);
+    emit('obj', null); // a tap on anything but an item lets go of it
   }
 }
 

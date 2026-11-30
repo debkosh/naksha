@@ -80,7 +80,18 @@ function change(e: Event) {
   tab.value = tabs.value[0]?.[0] ?? 'more'; pick.value = '';
 }
 
-function renamePrompt() { const o = sel.value; if (!o) return; const n = prompt('Name', o.name); if (n) rename(n); }
+
+/* The tap that selected an item ends after the sheet appears under the finger: swallow clicks
+   for a moment so it doesn't press whatever control landed there. */
+let openedAt = 0;
+watch(() => props.selObj, () => { openedAt = Date.now(); }, { immediate: true });
+function guard(e: Event) { if (Date.now() - openedAt < 450) { e.preventDefault(); e.stopPropagation(); } }
+/* the view above takes whatever height the sheet leaves */
+const el = ref<HTMLElement>();
+let ro: ResizeObserver | undefined;
+const setH = (h: number) => document.documentElement.style.setProperty('--sheet-h', `${Math.ceil(h)}px`);
+watch(el, (x) => { ro?.disconnect(); if (x && !props.docked) { ro = new ResizeObserver(() => setH(x.offsetHeight)); ro.observe(x); } });
+onBeforeUnmount(() => ro?.disconnect());
 
 /* keep the sheet above the on-screen keyboard while typing a size */
 const lift = ref(0);
@@ -91,9 +102,9 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 </script>
 
 <template>
-  <section v-if="sel" class="sheet" :class="{ docked }" :style="docked ? undefined : { bottom: lift + 'px' }" :aria-label="`${sel.name} settings`">
+  <section v-if="sel" ref="el" class="sheet" @click.capture="guard" :class="{ docked }" :style="docked ? undefined : { bottom: lift + 'px' }" :aria-label="`${sel.name} settings`">
     <div class="head">
-      <button class="title" title="Rename" @click="renamePrompt"><b>{{ sel.name }}</b><small>{{ def?.name ?? sel.def }}</small></button>
+      <div class="title"><b>{{ sel.name }}</b><small>{{ def?.name ?? sel.def }}</small></div>
       <button class="done" @click="emit('obj', null)">Done</button>
     </div>
     <div class="quick">
@@ -181,9 +192,9 @@ onBeforeUnmount(() => { vv?.removeEventListener('resize', onVV); vv?.removeEvent
 </template>
 
 <style scoped>
-.sheet { position: fixed; left: 0; right: 0; z-index: 15; height: var(--sheet-h); background: var(--paper); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.16); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; }
+.sheet { position: fixed; left: 0; right: 0; z-index: 15; max-height: 62dvh; background: var(--paper); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.16); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; }
 .head { display: flex; align-items: center; gap: 8px; }
-.title { flex: 1; text-align: left; border: 0; background: none; padding: 0; display: flex; flex-direction: column; cursor: pointer; }
+.title { flex: 1; display: flex; flex-direction: column; }
 .title b { font: 600 19px/1.1 "Barlow Condensed", Inter, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title small { font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .done { min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); font-weight: 600; cursor: pointer; }

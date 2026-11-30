@@ -288,6 +288,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
 .note { font-size: 12px; color: var(--mut); }
 .fig.pinned { position: fixed; z-index: 14; left: 0; right: 0; top: 0; bottom: var(--sheet-h); height: auto; min-height: 0; padding: 8px 8px 22px; background: var(--bg); }
 .fig.pinned > :deep(*:first-child) { border-radius: 14px; }
+.fig.pinned :deep(.msg) { display: none; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: 90vw; }
 @media (min-width: 1000px) {
   .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 24px; align-items: start; }
