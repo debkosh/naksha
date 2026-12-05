@@ -3453,6 +3453,97 @@
         "heightMm": 40,
         "elevMm": 2580
       }
+    },
+    {
+      "id": "01a24514-538a-7a1e-9b19-251b1947bae9",
+      "parent": "01a2450f-4e61-75a8-89a1-c383534cdb4e",
+      "order": "zs",
+      "name": "Mirror cabinet",
+      "def": "bath.mirrorcab@1",
+      "preset": "prohome-35x50",
+      "params": {
+        "width": 350,
+        "height": 500,
+        "depth": 120,
+        "elev": 1300,
+        "color": "#b9bcbf",
+        "hinge": "left"
+      },
+      "rot": 0,
+      "anchors": [
+        {
+          "wall": "01a2450f-4e65-7b44-8e2d-92dbddef8cd2",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a2450f-4e65-77ad-9514-05731faf8109",
+          "ref": "edge",
+          "estMm": 15
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 350,
+            "d": 120
+          }
+        },
+        "zones": {},
+        "tags": [
+          "bathroom",
+          "furniture"
+        ],
+        "label": "Mirror cabinet",
+        "symbol": "storage",
+        "heightMm": 500,
+        "elevMm": 1300
+      }
+    },
+    {
+      "id": "01a24514-5390-76b3-9745-9c7d61742b65",
+      "parent": "01a2450f-4e61-75a8-89a1-c383534cdb4e",
+      "order": "zw",
+      "name": "Exhaust fan",
+      "def": "fan.exhaust@1",
+      "preset": "window",
+      "params": {
+        "size": 370,
+        "thickness": 120,
+        "elev": 2030,
+        "color": "#f1f0ec",
+        "on": true
+      },
+      "rot": 270,
+      "anchors": [
+        {
+          "wall": "01a2450f-4e65-7b63-8e43-1f9ff09f816b",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a2450f-4e65-7b44-8e2d-92dbddef8cd2",
+          "ref": "edge",
+          "estMm": 308
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 370,
+            "d": 120
+          }
+        },
+        "zones": {},
+        "tags": [
+          "exhaust",
+          "fixture"
+        ],
+        "label": "Exhaust fan",
+        "symbol": "fan",
+        "heightMm": 370,
+        "elevMm": 2030
+      }
     }
   ]
 }
