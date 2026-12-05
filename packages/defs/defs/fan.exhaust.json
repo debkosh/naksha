@@ -1,0 +1,73 @@
+{
+  "id": "fan.exhaust",
+  "version": 1,
+  "name": "Exhaust fan",
+  "category": "fixture",
+  "tags": [
+    "exhaust",
+    "fixture"
+  ],
+  "params": {
+    "size": {
+      "type": "length",
+      "default": 300,
+      "min": 150,
+      "max": 500,
+      "label": "Size (square)"
+    },
+    "thickness": {
+      "type": "length",
+      "default": 120,
+      "min": 40,
+      "max": 250,
+      "label": "Depth"
+    },
+    "elev": {
+      "type": "length",
+      "default": 1800,
+      "min": 0,
+      "max": 3000,
+      "label": "Bottom above floor",
+      "step": 10
+    },
+    "color": {
+      "type": "color",
+      "default": "#f1f0ec",
+      "label": "Colour"
+    },
+    "on": {
+      "type": "bool",
+      "default": true,
+      "label": "Running"
+    }
+  },
+  "mount": {
+    "surface": "wall",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "size",
+        "d": "thickness"
+      }
+    },
+    "symbol": "fan"
+  },
+  "body": {
+    "height": "size",
+    "elev": "elev"
+  },
+  "presets": {
+    "window": {
+      "label": "Exhaust fan in the window",
+      "params": {}
+    }
+  }
+}

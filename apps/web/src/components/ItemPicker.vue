@@ -8,7 +8,7 @@ const emit = defineEmits<{ pick: [def: string, preset?: string]; close: [] }>();
 
 const kinds = computed(() => catalogue.filter((c) => props.ids.includes(c.id)));
 const cats = computed(() => [...new Set(kinds.value.map((k) => k.category))]);
-const CAT: Record<string, string> = { fixture: 'Lights & fans', furniture: 'Furniture' };
+const CAT: Record<string, string> = { fixture: 'Lights & fans', furniture: 'Furniture', bathroom: 'Bathroom' };
 const cat = ref(cats.value[0] ?? 'fixture');
 const open = ref<string | null>(null);
 const shown = computed(() => kinds.value.filter((k) => k.category === cat.value));

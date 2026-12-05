@@ -1,0 +1,84 @@
+{
+  "id": "bath.wc",
+  "version": 1,
+  "name": "Toilet",
+  "category": "bathroom",
+  "tags": [
+    "bathroom",
+    "furniture"
+  ],
+  "params": {
+    "width": {
+      "type": "length",
+      "default": 370,
+      "min": 300,
+      "max": 500,
+      "label": "Width"
+    },
+    "depth": {
+      "type": "length",
+      "default": 660,
+      "min": 500,
+      "max": 800,
+      "label": "Depth, wall to front"
+    },
+    "height": {
+      "type": "length",
+      "default": 760,
+      "min": 600,
+      "max": 900,
+      "label": "Height (top of tank)"
+    },
+    "seatH": {
+      "type": "length",
+      "default": 400,
+      "min": 350,
+      "max": 480,
+      "label": "Seat height"
+    },
+    "color": {
+      "type": "color",
+      "default": "#f4f3ef",
+      "label": "Colour"
+    }
+  },
+  "mount": {
+    "surface": "floor",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "against": "wall"
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    },
+    "symbol": "storage"
+  },
+  "zones": {
+    "use": {
+      "rect": {
+        "w": "width + 400",
+        "d": "500",
+        "cy": "depth / 2 + 250"
+      }
+    }
+  },
+  "body": {
+    "height": "height",
+    "elev": 0
+  },
+  "presets": {
+    "one-piece": {
+      "label": "Toilet, one-piece (as in the photo)",
+      "params": {}
+    }
+  }
+}

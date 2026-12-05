@@ -1,0 +1,110 @@
+{
+  "id": "bath.basin",
+  "version": 1,
+  "name": "Basin with cabinet",
+  "category": "bathroom",
+  "tags": [
+    "bathroom",
+    "furniture"
+  ],
+  "params": {
+    "width": {
+      "type": "length",
+      "default": 410,
+      "min": 300,
+      "max": 900,
+      "label": "Basin width"
+    },
+    "depth": {
+      "type": "length",
+      "default": 410,
+      "min": 300,
+      "max": 600,
+      "label": "Basin depth"
+    },
+    "basinH": {
+      "type": "length",
+      "default": 140,
+      "min": 80,
+      "max": 250,
+      "label": "Basin height"
+    },
+    "cabW": {
+      "type": "length",
+      "default": 380,
+      "min": 0,
+      "max": 900,
+      "label": "Cabinet width (0 = none)"
+    },
+    "cabD": {
+      "type": "length",
+      "default": 380,
+      "min": 200,
+      "max": 600,
+      "label": "Cabinet depth"
+    },
+    "cabH": {
+      "type": "length",
+      "default": 450,
+      "min": 200,
+      "max": 800,
+      "label": "Cabinet height"
+    },
+    "cabBottom": {
+      "type": "length",
+      "default": 330,
+      "min": 0,
+      "max": 600,
+      "label": "Cabinet bottom above floor"
+    },
+    "color": {
+      "type": "color",
+      "default": "#f6f5f1",
+      "label": "Basin"
+    },
+    "cabColor": {
+      "type": "color",
+      "default": "#8d9094",
+      "label": "Cabinet"
+    }
+  },
+  "mount": {
+    "surface": "floor",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "against": "wall"
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    },
+    "symbol": "storage"
+  },
+  "zones": {
+    "use": {
+      "rect": {
+        "w": "width + 200",
+        "d": "500",
+        "cy": "depth / 2 + 250"
+      }
+    }
+  },
+  "body": {
+    "height": "cabBottom + cabH + basinH",
+    "elev": 0
+  },
+  "presets": {
+    "corner-vanity": {
+      "label": "Square basin on a grey wall-hung cabinet",
+      "params": {}
+    }
+  }
+}

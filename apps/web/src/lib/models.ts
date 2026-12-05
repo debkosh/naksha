@@ -28,6 +28,7 @@ function cyl(g: THREE.Group, r: number, h: number, x: number, y: number, z: numb
   const c = new THREE.Mesh(new THREE.CylinderGeometry(r * M, r * M, h * M, seg), m);
   c.position.set(x * M, y * M, z * M);
   g.add(c);
+  return c;
 }
 
 const num = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? v : d);
@@ -298,6 +299,45 @@ function shoeCabinet(p: Record<string, unknown>, g: THREE.Group) {
   if (dh > 0) box(g, 120, 14, 10, xL + lw / 2, top - dh / 2, front + 9, acc);
 }
 
+const MAT_CHROME = new THREE.MeshStandardMaterial({ color: 0xd6d8db, metalness: 0.9, roughness: 0.2 });
+/* bathroom: local frame as for furniture, the wall behind at −z, the front at +z */
+function toilet(p: Record<string, unknown>, g: THREE.Group) {
+  const w = num(p.width, 370), d = num(p.depth, 660), h = num(p.height, 760), sh = num(p.seatH, 400);
+  const china = tint(hex(p.color, '#f4f3ef'), 0.25), back = -d / 2, tankD = 170;
+  box(g, w * 0.78, sh - 140, d - tankD - 120, 0, (sh - 140) / 2, back + tankD + (d - tankD - 120) / 2, china); // the foot, narrower
+  box(g, w, 120, d - tankD + 20, 0, sh - 85, back + tankD - 20 + (d - tankD + 20) / 2, china); // the bowl
+  box(g, w - 6, 22, d - tankD - 10, 0, sh - 14, back + tankD + (d - tankD - 10) / 2, tint('#fbfbf9', 0.2)); // seat and lid
+  box(g, w, h - (sh - 150), tankD, 0, sh - 150 + (h - (sh - 150)) / 2, back + tankD / 2, china); // tank, to the wall
+  box(g, w - 30, 14, tankD - 20, 0, h + 7, back + tankD / 2, china); // tank lid
+  box(g, 70, 8, 30, 0, h + 18, back + tankD / 2, MAT_CHROME); // flush button
+}
+function basinCabinet(p: Record<string, unknown>, g: THREE.Group) {
+  const w = num(p.width, 410), d = num(p.depth, 410), bh = num(p.basinH, 140), cw = num(p.cabW, 380), cd = num(p.cabD, 380), ch = num(p.cabH, 450), cb = num(p.cabBottom, 330);
+  const back = -d / 2, top = cb + ch + bh;
+  if (cw > 0) {
+    const cab = tint(hex(p.cabColor, '#8d9094'), 0.6);
+    box(g, cw, ch, cd, 0, cb + ch / 2, back + cd / 2, cab);
+    box(g, cw - 8, ch - 8, 4, 0, cb + ch / 2, back + cd + 2, tint(hex(p.cabColor, '#8d9094'), 0.45)); // the door
+  }
+  const china = tint(hex(p.color, '#f6f5f1'), 0.2);
+  // a square vessel: four sides and a floor, open at the top
+  const t = 18;
+  box(g, w, bh, t, 0, top - bh / 2, back + t / 2, china); box(g, w, bh, t, 0, top - bh / 2, back + d - t / 2, china);
+  box(g, t, bh, d, -w / 2 + t / 2, top - bh / 2, 0 + back + d / 2, china); box(g, t, bh, d, w / 2 - t / 2, top - bh / 2, back + d / 2, china);
+  box(g, w, 20, d, 0, top - bh + 10, back + d / 2, china);
+  cyl(g, 22, 4, 0, top - bh + 22, back + d / 2, MAT_CHROME, 20); // the drain
+  // a wall tap above it
+  cyl(g, 14, 70, 0, top + 230, back + 35, MAT_CHROME, 12);
+  rod(g, 10, new THREE.Vector3(0, top + 260, back + 30), new THREE.Vector3(0, top + 330, back + 90), MAT_CHROME);
+  rod(g, 10, new THREE.Vector3(0, top + 330, back + 90), new THREE.Vector3(0, top + 250, back + 150), MAT_CHROME);
+}
+function exhaust(p: Record<string, unknown>, g: THREE.Group) {
+  const s = num(p.size, 300), t = num(p.thickness, 120), y = num(p.elev, 1800) + s / 2, frame = tint(hex(p.color, '#f1f0ec'), 0.5);
+  box(g, s, s, t, 0, y, 0, frame);
+  cyl(g, s * 0.36, 6, 0, y, t / 2 + 2, tint('#c98f6a', 0.5), 28).rotation.x = Math.PI / 2; // the blades behind the louvres
+  for (let i = 0; i < 9; i++) box(g, s - 50, 8, 10, 0, y - s / 2 + 40 + (i * (s - 80)) / 8, t / 2 + 8, frame);
+}
+
 /** A thin rod from a to b (mm, local frame). */
 function rod(g: THREE.Group, r: number, a: THREE.Vector3, b: THREE.Vector3, m: THREE.Material) {
   const d = new THREE.Vector3().subVectors(b, a), len = d.length();
@@ -324,6 +364,9 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
   else if (o.def === 'storage.tvunit') tvUnit(p, g);
   else if (o.def === 'storage.shoecabinet') shoeCabinet(p, g);
   else if (o.def === 'storage.bookshelf') bookshelf(p, g);
+  else if (o.def === 'bath.wc') toilet(p, g);
+  else if (o.def === 'bath.basin') basinCabinet(p, g);
+  else if (o.def === 'fan.exhaust') exhaust(p, g);
   else if (o.def === 'fan.ceiling') {
     const sweep = num(p.sweep, 1200), rod = num(p.downrod, 300), mr = num(p.motorR, 100), mh = num(p.motorH, 80), cr = num(p.canopyR, 70);
     const top = ceilingMm, fm = tint(hex(p.color, '#e8e4dc'), 0.5);
