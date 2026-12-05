@@ -299,7 +299,8 @@ function shoeCabinet(p: Record<string, unknown>, g: THREE.Group) {
   if (dh > 0) box(g, 120, 14, 10, xL + lw / 2, top - dh / 2, front + 9, acc);
 }
 
-const MAT_CHROME = new THREE.MeshStandardMaterial({ color: 0xd6d8db, metalness: 0.9, roughness: 0.2 });
+// no environment map to reflect, so 'chrome' is a light, slightly shiny grey rather than true metal (which renders black)
+const MAT_CHROME = new THREE.MeshStandardMaterial({ color: 0xd9dcdf, metalness: 0.3, roughness: 0.25 });
 /* bathroom: local frame as for furniture, the wall behind at −z, the front at +z */
 function toilet(p: Record<string, unknown>, g: THREE.Group) {
   const w = num(p.width, 370), d = num(p.depth, 660), h = num(p.height, 760), sh = num(p.seatH, 400);
@@ -337,7 +338,34 @@ function mirrorCabinet(p: Record<string, unknown>, g: THREE.Group) {
   box(g, w - 4, h - 4, 6, 0, y, d / 2 - 3, MIRROR); // the mirror door
   cyl(g, 6, 12, (p.hinge === 'right' ? -1 : 1) * (w / 2 - 25), y - h / 2 + 50, d / 2 + 4, MAT_CHROME, 12).rotation.x = Math.PI / 2; // knob
 }
-const MIRROR = new THREE.MeshStandardMaterial({ color: 0xc9d3da, metalness: 0.95, roughness: 0.06 });
+/* wall fittings: the footprint's back edge (−z) is the wall */
+const chrome = (p: Record<string, unknown>) => { const c = hex(p.color, '#d6d8db'); return c === '#d6d8db' ? MAT_CHROME : new THREE.MeshStandardMaterial({ color: c, metalness: 0.3, roughness: 0.25 }); };
+const wallZ = (s: Shape) => -((rectOf(s)?.d ?? 100) / 2);
+function showerHead(p: Record<string, unknown>, g: THREE.Group, s: Shape) {
+  const size = num(p.size, 250), arm = num(p.arm, 330), y = num(p.elev, 2130), z0 = wallZ(s), m = chrome(p);
+  cyl(g, 32, 10, 0, y + 60, z0 + 5, m, 20).rotation.x = Math.PI / 2; // wall plate
+  rod(g, 11, new THREE.Vector3(0, y + 60, z0 + 8), new THREE.Vector3(0, y + 25, z0 + arm), m); // the arm, angled a little down
+  box(g, size, 22, size, 0, y, z0 + arm, m); // the head
+  box(g, size - 24, 3, size - 24, 0, y - 12, z0 + arm, tint('#e9eaec', 0.5)); // nozzle face
+}
+function showerMixer(p: Record<string, unknown>, g: THREE.Group, s: Shape) {
+  const w = num(p.width, 170), h = num(p.height, 230), y = num(p.elev, 1300), z0 = wallZ(s), m = chrome(p);
+  // a teardrop plate: a round bottom with a narrower top
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry((w / 2) * M, (w / 2) * M, 10 * M, 28), m);
+  plate.rotation.x = Math.PI / 2; plate.position.set(0, (y - h / 2 + w / 2) * M, (z0 + 5) * M); g.add(plate);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry((w * 0.18) * M, (w / 2) * M, (h - w / 2) * M, 24, 1), m);
+  top.scale.z = 10 / w; top.position.set(0, (y + (w / 2 - h / 2 + h / 2) / 2 + w / 4) * M, (z0 + 5) * M); g.add(top);
+  cyl(g, 26, 60, 0, y - 20, z0 + 40, m, 16).rotation.x = Math.PI / 2; // the handle's body
+  box(g, 36, 120, 22, 0, y - 80, z0 + 72, m); // the lever, pointing down
+  cyl(g, 7, 40, 0, y + 45, z0 + 25, m, 10).rotation.x = Math.PI / 2; // the diverter knob
+}
+function wallTap(p: Record<string, unknown>, g: THREE.Group, s: Shape) {
+  const y = num(p.elev, 760), reach = num(p.reach, 160), z0 = wallZ(s), m = chrome(p);
+  cyl(g, 28, 8, 0, y, z0 + 4, m, 20).rotation.x = Math.PI / 2;
+  rod(g, 14, new THREE.Vector3(0, y, z0 + 8), new THREE.Vector3(0, y - 20, z0 + reach), m); // the spout
+  box(g, 30, 16, 70, 0, y + 25, z0 + 60, m); // the lever on top
+}
+const MIRROR = new THREE.MeshStandardMaterial({ color: 0xd3dde4, metalness: 0.25, roughness: 0.08 });
 function exhaust(p: Record<string, unknown>, g: THREE.Group) {
   const s = num(p.size, 300), t = num(p.thickness, 120), y = num(p.elev, 1800) + s / 2, frame = tint(hex(p.color, '#f1f0ec'), 0.5);
   box(g, s, s, t, 0, y, 0, frame);
@@ -375,6 +403,9 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
   else if (o.def === 'bath.basin') basinCabinet(p, g);
   else if (o.def === 'fan.exhaust') exhaust(p, g);
   else if (o.def === 'bath.mirrorcab') mirrorCabinet(p, g);
+  else if (o.def === 'bath.shower') showerHead(p, g, o.local);
+  else if (o.def === 'bath.mixer') showerMixer(p, g, o.local);
+  else if (o.def === 'bath.tap') wallTap(p, g, o.local);
   else if (o.def === 'fan.ceiling') {
     const sweep = num(p.sweep, 1200), rod = num(p.downrod, 300), mr = num(p.motorR, 100), mh = num(p.motorH, 80), cr = num(p.canopyR, 70);
     const top = ceilingMm, fm = tint(hex(p.color, '#e8e4dc'), 0.5);

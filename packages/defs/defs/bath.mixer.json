@@ -1,0 +1,68 @@
+{
+  "id": "bath.mixer",
+  "version": 1,
+  "name": "Shower mixer",
+  "category": "bathroom",
+  "tags": [
+    "bathroom",
+    "fixture"
+  ],
+  "params": {
+    "width": {
+      "type": "length",
+      "default": 170,
+      "min": 80,
+      "max": 300,
+      "label": "Plate width"
+    },
+    "height": {
+      "type": "length",
+      "default": 230,
+      "min": 80,
+      "max": 350,
+      "label": "Plate height"
+    },
+    "elev": {
+      "type": "length",
+      "default": 1300,
+      "min": 600,
+      "max": 1800,
+      "label": "Centre height",
+      "step": 10
+    },
+    "color": {
+      "type": "color",
+      "default": "#d6d8db",
+      "label": "Finish"
+    }
+  },
+  "mount": {
+    "surface": "wall",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "width",
+        "d": "110"
+      }
+    },
+    "symbol": "storage"
+  },
+  "body": {
+    "height": "height",
+    "elev": "elev - height / 2"
+  },
+  "presets": {
+    "diverter": {
+      "label": "Concealed diverter (teardrop plate)",
+      "params": {}
+    }
+  }
+}

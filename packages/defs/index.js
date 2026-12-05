@@ -21,7 +21,10 @@ import wc from './defs/bath.wc.json' with { type: 'json' };
 import basin from './defs/bath.basin.json' with { type: 'json' };
 import exhaust from './defs/fan.exhaust.json' with { type: 'json' };
 import mirrorcab from './defs/bath.mirrorcab.json' with { type: 'json' };
+import shower from './defs/bath.shower.json' with { type: 'json' };
+import mixer from './defs/bath.mixer.json' with { type: 'json' };
+import tap from './defs/bath.tap.json' with { type: 'json' };
 import clearance from './rules/clearance.json' with { type: 'json' };
 
-export const defs = [fan, pendantBase, pendantLinear, light, point, strip, lamp, box, tv, plant, sofa, rocker, tvunit, shoes, books, pinecone, globebar, sputnik, twinglobe, wc, basin, exhaust, mirrorcab];
+export const defs = [fan, pendantBase, pendantLinear, light, point, strip, lamp, box, tv, plant, sofa, rocker, tvunit, shoes, books, pinecone, globebar, sputnik, twinglobe, wc, basin, exhaust, mirrorcab, shower, mixer, tap];
 export const rules = [...clearance];

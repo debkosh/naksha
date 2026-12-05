@@ -1,0 +1,77 @@
+{
+  "id": "bath.shower",
+  "version": 1,
+  "name": "Shower head",
+  "category": "bathroom",
+  "tags": [
+    "bathroom",
+    "fixture"
+  ],
+  "params": {
+    "size": {
+      "type": "length",
+      "default": 250,
+      "min": 100,
+      "max": 400,
+      "label": "Head size (square)"
+    },
+    "arm": {
+      "type": "length",
+      "default": 330,
+      "min": 100,
+      "max": 600,
+      "label": "Arm, wall to head centre"
+    },
+    "elev": {
+      "type": "length",
+      "default": 2130,
+      "min": 1500,
+      "max": 2600,
+      "label": "Head height",
+      "step": 10
+    },
+    "color": {
+      "type": "color",
+      "default": "#d6d8db",
+      "label": "Finish"
+    }
+  },
+  "mount": {
+    "surface": "wall",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "size",
+        "d": "arm + size / 2"
+      }
+    },
+    "symbol": "storage"
+  },
+  "zones": {
+    "spray": {
+      "rect": {
+        "w": "900",
+        "d": "900",
+        "cy": "arm"
+      }
+    }
+  },
+  "body": {
+    "height": "80",
+    "elev": "elev - 40"
+  },
+  "presets": {
+    "square-overhead": {
+      "label": "Square overhead shower on a wall arm",
+      "params": {}
+    }
+  }
+}

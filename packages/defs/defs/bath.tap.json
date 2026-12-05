@@ -1,0 +1,61 @@
+{
+  "id": "bath.tap",
+  "version": 1,
+  "name": "Wall tap",
+  "category": "bathroom",
+  "tags": [
+    "bathroom",
+    "fixture"
+  ],
+  "params": {
+    "elev": {
+      "type": "length",
+      "default": 760,
+      "min": 300,
+      "max": 1300,
+      "label": "Height",
+      "step": 10
+    },
+    "reach": {
+      "type": "length",
+      "default": 160,
+      "min": 60,
+      "max": 300,
+      "label": "Reach from the wall"
+    },
+    "color": {
+      "type": "color",
+      "default": "#d6d8db",
+      "label": "Finish"
+    }
+  },
+  "mount": {
+    "surface": "wall",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "70",
+        "d": "reach"
+      }
+    },
+    "symbol": "storage"
+  },
+  "body": {
+    "height": "90",
+    "elev": "elev - 45"
+  },
+  "presets": {
+    "bib": {
+      "label": "Wall tap below the mixer",
+      "params": {}
+    }
+  }
+}

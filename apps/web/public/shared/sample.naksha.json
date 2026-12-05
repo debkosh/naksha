@@ -2665,6 +2665,233 @@
         "heightMm": 370,
         "elevMm": 1870
       }
+    },
+    {
+      "id": "01a24506-d9b9-7ea6-b07f-118367b25b04",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "y",
+      "name": "Shower head",
+      "def": "bath.shower@1",
+      "preset": "square-overhead",
+      "params": {
+        "size": 250,
+        "arm": 450,
+        "elev": 2140,
+        "color": "#d6d8db"
+      },
+      "rot": 90,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a24503-3328-7154-975a-21cd18918eb0",
+          "ref": "edge",
+          "estMm": 755
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 250,
+            "d": 575
+          }
+        },
+        "zones": {
+          "spray": {
+            "rect": {
+              "w": 900,
+              "d": 900,
+              "cy": 450
+            }
+          }
+        },
+        "tags": [
+          "bathroom",
+          "fixture"
+        ],
+        "label": "Shower head",
+        "symbol": "storage",
+        "heightMm": 80,
+        "elevMm": 2100
+      }
+    },
+    {
+      "id": "01a24506-d9bf-799c-96f1-950ea847905b",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "z",
+      "name": "Shower mixer",
+      "def": "bath.mixer@1",
+      "preset": "diverter",
+      "params": {
+        "width": 170,
+        "height": 230,
+        "elev": 1300,
+        "color": "#d6d8db"
+      },
+      "rot": 90,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a24503-3328-7154-975a-21cd18918eb0",
+          "ref": "edge",
+          "estMm": 635
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 170,
+            "d": 110
+          }
+        },
+        "zones": {},
+        "tags": [
+          "bathroom",
+          "fixture"
+        ],
+        "label": "Shower mixer",
+        "symbol": "storage",
+        "heightMm": 230,
+        "elevMm": 1185
+      }
+    },
+    {
+      "id": "01a24506-d9c0-7746-a0e2-af08c9ec1b51",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "zV",
+      "name": "Wall tap",
+      "def": "bath.tap@1",
+      "preset": "bib",
+      "params": {
+        "elev": 760,
+        "reach": 160,
+        "color": "#d6d8db"
+      },
+      "rot": 90,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a24503-3328-7154-975a-21cd18918eb0",
+          "ref": "edge",
+          "estMm": 685
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 70,
+            "d": 160
+          }
+        },
+        "zones": {},
+        "tags": [
+          "bathroom",
+          "fixture"
+        ],
+        "label": "Wall tap",
+        "symbol": "storage",
+        "heightMm": 90,
+        "elevMm": 715
+      }
+    },
+    {
+      "id": "01a24506-d9c1-720c-8eae-15429f56f649",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "zk",
+      "name": "Light, back",
+      "def": "light.ceiling@1",
+      "params": {
+        "diameter": 160,
+        "depth": 40,
+        "color": "#f4f2ee",
+        "lightColor": "#e3eeff",
+        "watts": 12,
+        "on": true
+      },
+      "rot": 0,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-76e2-b2df-114ca6831298",
+          "ref": "centre",
+          "estMm": 320
+        },
+        {
+          "wall": "01a24503-3328-740b-b348-42614bd686ac",
+          "ref": "centre",
+          "estMm": 390
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "circle": {
+            "r": 80
+          }
+        },
+        "zones": {},
+        "tags": [
+          "light",
+          "ceiling"
+        ],
+        "label": "Light, back",
+        "symbol": "light",
+        "heightMm": 40,
+        "elevMm": 2230
+      }
+    },
+    {
+      "id": "01a24506-d9c1-7e8a-a7e6-656688b50ff6",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "zs",
+      "name": "Light, door side",
+      "def": "light.ceiling@1",
+      "params": {
+        "diameter": 160,
+        "depth": 40,
+        "color": "#f4f2ee",
+        "lightColor": "#e3eeff",
+        "watts": 12,
+        "on": true
+      },
+      "rot": 0,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+          "ref": "centre",
+          "estMm": 270
+        },
+        {
+          "wall": "01a24503-3328-7154-975a-21cd18918eb0",
+          "ref": "centre",
+          "estMm": 480
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "circle": {
+            "r": 80
+          }
+        },
+        "zones": {},
+        "tags": [
+          "light",
+          "ceiling"
+        ],
+        "label": "Light, door side",
+        "symbol": "light",
+        "heightMm": 40,
+        "elevMm": 2230
+      }
     }
   ]
 }
