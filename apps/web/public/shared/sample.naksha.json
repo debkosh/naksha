@@ -36,6 +36,17 @@
         "y": 0,
         "rot": 0
       }
+    },
+    {
+      "id": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "parent": "01a228d0-659e-7f58-8edd-1e69616f021d",
+      "order": "s",
+      "name": "Common bathroom",
+      "place": {
+        "x": 7820,
+        "y": 1950,
+        "rot": 0
+      }
     }
   ],
   "walls": [
@@ -136,6 +147,34 @@
       "order": "j",
       "dir": 90,
       "sketchLen": 159.3
+    },
+    {
+      "id": "01a24503-3328-7154-975a-21cd18918eb0",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "V",
+      "dir": 0,
+      "sketchLen": 1270
+    },
+    {
+      "id": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "k",
+      "dir": 270,
+      "sketchLen": 1950
+    },
+    {
+      "id": "01a24503-3328-740b-b348-42614bd686ac",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "s",
+      "dir": 180,
+      "sketchLen": 1270
+    },
+    {
+      "id": "01a24503-3328-76e2-b2df-114ca6831298",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "w",
+      "dir": 90,
+      "sketchLen": 1950
     }
   ],
   "segments": [
@@ -260,6 +299,47 @@
     {
       "id": "01a228d0-65a1-7c50-93cd-f290ef5d2867",
       "parent": "01a228d0-65a0-7a4e-9af8-b0560bd82b8f",
+      "order": "s",
+      "kind": "wall"
+    },
+    {
+      "id": "01a24503-3329-725d-aa39-7657f657314f",
+      "parent": "01a24503-3328-7154-975a-21cd18918eb0",
+      "order": "V",
+      "kind": "wall"
+    },
+    {
+      "id": "01a24503-3329-7f1f-a395-7b9bc1103723",
+      "parent": "01a24503-3328-7154-975a-21cd18918eb0",
+      "order": "k",
+      "kind": "door",
+      "swing": "in",
+      "hinge": "start",
+      "topMm": 2130
+    },
+    {
+      "id": "01a24503-3329-7871-bd1c-03e1ba14d04b",
+      "parent": "01a24503-3328-7154-975a-21cd18918eb0",
+      "order": "s",
+      "kind": "wall"
+    },
+    {
+      "id": "01a24503-3329-7735-a27d-aa1c0b42fa05",
+      "parent": "01a24503-3328-740b-b348-42614bd686ac",
+      "order": "V",
+      "kind": "wall"
+    },
+    {
+      "id": "01a24503-3329-75ee-b40d-7dad0494652e",
+      "parent": "01a24503-3328-740b-b348-42614bd686ac",
+      "order": "k",
+      "kind": "window",
+      "sillMm": 1340,
+      "topMm": 2240
+    },
+    {
+      "id": "01a24503-3329-755d-a6ae-76883ddde487",
+      "parent": "01a24503-3328-740b-b348-42614bd686ac",
       "order": "s",
       "kind": "wall"
     }
@@ -876,6 +956,96 @@
       "valueMm": 750,
       "source": "imported",
       "at": "2026-11-29T19:37:55.870Z"
+    },
+    {
+      "id": "01a24503-3328-7846-a38c-35895cdc9e70",
+      "target": {
+        "kind": "wall",
+        "id": "01a24503-3328-7154-975a-21cd18918eb0"
+      },
+      "valueMm": 1270,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.336Z"
+    },
+    {
+      "id": "01a24503-3328-7d54-9d68-166f633c4049",
+      "target": {
+        "kind": "wall",
+        "id": "01a24503-3328-73d9-9d71-a1e858f7ded5"
+      },
+      "valueMm": 1950,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.336Z"
+    },
+    {
+      "id": "01a24503-3328-770c-8726-8bd859cc7c7d",
+      "target": {
+        "kind": "wall",
+        "id": "01a24503-3328-740b-b348-42614bd686ac"
+      },
+      "valueMm": 1270,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.336Z"
+    },
+    {
+      "id": "01a24503-3328-771f-8ca8-d45d04f48012",
+      "target": {
+        "kind": "wall",
+        "id": "01a24503-3328-76e2-b2df-114ca6831298"
+      },
+      "valueMm": 1950,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.336Z"
+    },
+    {
+      "id": "01a24503-3329-755f-88f3-f755ffdb223d",
+      "target": {
+        "kind": "ceiling",
+        "id": "01a24503-3323-7a92-8ec6-dc1b84d67194"
+      },
+      "valueMm": 2270,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.337Z"
+    },
+    {
+      "id": "01a24503-3329-795a-9f70-e2e3e1f1b00f",
+      "target": {
+        "kind": "segment",
+        "id": "01a24503-3329-7f1f-a395-7b9bc1103723"
+      },
+      "valueMm": 730,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.337Z"
+    },
+    {
+      "id": "01a24503-3329-71ba-99a5-98d119996551",
+      "target": {
+        "kind": "segment",
+        "id": "01a24503-3329-7871-bd1c-03e1ba14d04b"
+      },
+      "valueMm": 540,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.337Z"
+    },
+    {
+      "id": "01a24503-3329-72da-9f55-56ec8c585c5b",
+      "target": {
+        "kind": "segment",
+        "id": "01a24503-3329-75ee-b40d-7dad0494652e"
+      },
+      "valueMm": 386,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.337Z"
+    },
+    {
+      "id": "01a24503-3329-7654-8cb2-2edca6d7f8df",
+      "target": {
+        "kind": "segment",
+        "id": "01a24503-3329-755d-a6ae-76883ddde487"
+      },
+      "valueMm": 884,
+      "source": "entered",
+      "at": "2026-12-05T07:02:47.337Z"
     }
   ],
   "objects": [
@@ -2293,6 +2463,207 @@
         "symbol": "tv",
         "heightMm": 685,
         "elevMm": 800
+      }
+    },
+    {
+      "id": "01a24503-332a-77be-bd8c-8d6bb3c6ebd8",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "V",
+      "name": "Toilet",
+      "def": "bath.wc@1",
+      "preset": "one-piece",
+      "params": {
+        "width": 370,
+        "depth": 660,
+        "height": 760,
+        "seatH": 400,
+        "color": "#f4f3ef"
+      },
+      "rot": 90,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a24503-3328-740b-b348-42614bd686ac",
+          "ref": "edge",
+          "estMm": 265
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 370,
+            "d": 660
+          }
+        },
+        "zones": {
+          "use": {
+            "rect": {
+              "w": 770,
+              "d": 500,
+              "cy": 580
+            }
+          }
+        },
+        "tags": [
+          "bathroom",
+          "furniture"
+        ],
+        "label": "Toilet",
+        "symbol": "storage",
+        "heightMm": 760,
+        "elevMm": 0
+      }
+    },
+    {
+      "id": "01a24503-332d-730a-a09e-861119c427f6",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "k",
+      "name": "Basin",
+      "def": "bath.basin@1",
+      "preset": "corner-vanity",
+      "params": {
+        "width": 381,
+        "depth": 381,
+        "basinH": 140,
+        "cabW": 370,
+        "cabD": 360,
+        "cabH": 450,
+        "cabBottom": 330,
+        "color": "#f6f5f1",
+        "cabColor": "#8d9094"
+      },
+      "rot": 90,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a24503-3328-7154-975a-21cd18918eb0",
+          "ref": "edge",
+          "estMm": 0
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 381,
+            "d": 381
+          }
+        },
+        "zones": {
+          "use": {
+            "rect": {
+              "w": 581,
+              "d": 500,
+              "cy": 441
+            }
+          }
+        },
+        "tags": [
+          "bathroom",
+          "furniture"
+        ],
+        "label": "Basin",
+        "symbol": "storage",
+        "heightMm": 920,
+        "elevMm": 0
+      }
+    },
+    {
+      "id": "01a24503-332d-767c-a649-5a0ac6dbad44",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "s",
+      "name": "Mirror cabinet",
+      "def": "bath.mirrorcab@1",
+      "preset": "prohome-35x50",
+      "params": {
+        "width": 350,
+        "height": 500,
+        "depth": 120,
+        "elev": 1300,
+        "color": "#b9bcbf",
+        "hinge": "left"
+      },
+      "rot": 90,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a24503-3328-7154-975a-21cd18918eb0",
+          "ref": "edge",
+          "estMm": 16
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 350,
+            "d": 120
+          }
+        },
+        "zones": {},
+        "tags": [
+          "bathroom",
+          "furniture"
+        ],
+        "label": "Mirror cabinet",
+        "symbol": "storage",
+        "heightMm": 500,
+        "elevMm": 1300
+      }
+    },
+    {
+      "id": "01a24503-332e-70cf-9a83-21e7ce1a5e12",
+      "parent": "01a24503-3323-7a92-8ec6-dc1b84d67194",
+      "order": "w",
+      "name": "Exhaust fan",
+      "def": "fan.exhaust@1",
+      "preset": "window",
+      "params": {
+        "size": 370,
+        "thickness": 120,
+        "elev": 1870,
+        "color": "#f1f0ec",
+        "on": true
+      },
+      "rot": 0,
+      "anchors": [
+        {
+          "wall": "01a24503-3328-740b-b348-42614bd686ac",
+          "ref": "edge",
+          "estMm": 0
+        },
+        {
+          "wall": "01a24503-3328-73d9-9d71-a1e858f7ded5",
+          "ref": "edge",
+          "estMm": 8
+        }
+      ],
+      "snapshot": {
+        "footprint": {
+          "rect": {
+            "w": 370,
+            "d": 120
+          }
+        },
+        "zones": {},
+        "tags": [
+          "exhaust",
+          "fixture"
+        ],
+        "label": "Exhaust fan",
+        "symbol": "fan",
+        "heightMm": 370,
+        "elevMm": 1870
       }
     }
   ]
