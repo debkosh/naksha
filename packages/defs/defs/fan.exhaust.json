@@ -10,7 +10,7 @@
   "params": {
     "size": {
       "type": "length",
-      "default": 300,
+      "default": 370,
       "min": 150,
       "max": 500,
       "label": "Size (square)"
@@ -66,8 +66,10 @@
   },
   "presets": {
     "window": {
-      "label": "Exhaust fan in the window",
-      "params": {}
+      "label": "Exhaust fan in the window, fills a 15.2 in opening",
+      "params": {
+        "size": 370
+      }
     }
   }
 }

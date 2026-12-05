@@ -10,14 +10,14 @@
   "params": {
     "width": {
       "type": "length",
-      "default": 410,
+      "default": 381,
       "min": 300,
       "max": 900,
       "label": "Basin width"
     },
     "depth": {
       "type": "length",
-      "default": 410,
+      "default": 381,
       "min": 300,
       "max": 600,
       "label": "Basin depth"
@@ -31,14 +31,14 @@
     },
     "cabW": {
       "type": "length",
-      "default": 380,
+      "default": 370,
       "min": 0,
       "max": 900,
       "label": "Cabinet width (0 = none)"
     },
     "cabD": {
       "type": "length",
-      "default": 380,
+      "default": 360,
       "min": 200,
       "max": 600,
       "label": "Cabinet depth"
@@ -103,8 +103,11 @@
   },
   "presets": {
     "corner-vanity": {
-      "label": "Square basin on a grey wall-hung cabinet",
-      "params": {}
+      "label": "Square basin 15 \u00d7 15 in on a grey wall-hung cabinet",
+      "params": {
+        "width": 381,
+        "depth": 381
+      }
     }
   }
 }
