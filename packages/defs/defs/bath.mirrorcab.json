@@ -1,0 +1,84 @@
+{
+  "id": "bath.mirrorcab",
+  "version": 1,
+  "name": "Mirror cabinet",
+  "category": "bathroom",
+  "tags": [
+    "bathroom",
+    "furniture"
+  ],
+  "params": {
+    "width": {
+      "type": "length",
+      "default": 350,
+      "min": 200,
+      "max": 1200,
+      "label": "Width"
+    },
+    "height": {
+      "type": "length",
+      "default": 500,
+      "min": 300,
+      "max": 1200,
+      "label": "Height"
+    },
+    "depth": {
+      "type": "length",
+      "default": 120,
+      "min": 40,
+      "max": 250,
+      "label": "Depth"
+    },
+    "elev": {
+      "type": "length",
+      "default": 1300,
+      "min": 600,
+      "max": 2200,
+      "label": "Bottom above floor",
+      "step": 10
+    },
+    "color": {
+      "type": "color",
+      "default": "#b9bcbf",
+      "label": "Body"
+    },
+    "hinge": {
+      "type": "enum",
+      "default": "left",
+      "options": [
+        "left",
+        "right"
+      ],
+      "label": "Door hinge"
+    }
+  },
+  "mount": {
+    "surface": "wall",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "width",
+        "d": "depth"
+      }
+    },
+    "symbol": "storage"
+  },
+  "body": {
+    "height": "height",
+    "elev": "elev"
+  },
+  "presets": {
+    "prohome-35x50": {
+      "label": "ProHome mirror cabinet, 35 \u00d7 50 cm, silver",
+      "params": {}
+    }
+  }
+}

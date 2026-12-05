@@ -20,7 +20,8 @@ import twinglobe from './defs/pendant.twinglobe.json' with { type: 'json' };
 import wc from './defs/bath.wc.json' with { type: 'json' };
 import basin from './defs/bath.basin.json' with { type: 'json' };
 import exhaust from './defs/fan.exhaust.json' with { type: 'json' };
+import mirrorcab from './defs/bath.mirrorcab.json' with { type: 'json' };
 import clearance from './rules/clearance.json' with { type: 'json' };
 
-export const defs = [fan, pendantBase, pendantLinear, light, point, strip, lamp, box, tv, plant, sofa, rocker, tvunit, shoes, books, pinecone, globebar, sputnik, twinglobe, wc, basin, exhaust];
+export const defs = [fan, pendantBase, pendantLinear, light, point, strip, lamp, box, tv, plant, sofa, rocker, tvunit, shoes, books, pinecone, globebar, sputnik, twinglobe, wc, basin, exhaust, mirrorcab];
 export const rules = [...clearance];

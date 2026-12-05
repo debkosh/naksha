@@ -331,6 +331,13 @@ function basinCabinet(p: Record<string, unknown>, g: THREE.Group) {
   rod(g, 10, new THREE.Vector3(0, top + 260, back + 30), new THREE.Vector3(0, top + 330, back + 90), MAT_CHROME);
   rod(g, 10, new THREE.Vector3(0, top + 330, back + 90), new THREE.Vector3(0, top + 250, back + 150), MAT_CHROME);
 }
+function mirrorCabinet(p: Record<string, unknown>, g: THREE.Group) {
+  const w = num(p.width, 350), h = num(p.height, 500), d = num(p.depth, 120), y = num(p.elev, 1300) + h / 2;
+  box(g, w, h, d - 6, 0, y, -3, tint(hex(p.color, '#b9bcbf'), 0.35));
+  box(g, w - 4, h - 4, 6, 0, y, d / 2 - 3, MIRROR); // the mirror door
+  cyl(g, 6, 12, (p.hinge === 'right' ? -1 : 1) * (w / 2 - 25), y - h / 2 + 50, d / 2 + 4, MAT_CHROME, 12).rotation.x = Math.PI / 2; // knob
+}
+const MIRROR = new THREE.MeshStandardMaterial({ color: 0xc9d3da, metalness: 0.95, roughness: 0.06 });
 function exhaust(p: Record<string, unknown>, g: THREE.Group) {
   const s = num(p.size, 300), t = num(p.thickness, 120), y = num(p.elev, 1800) + s / 2, frame = tint(hex(p.color, '#f1f0ec'), 0.5);
   box(g, s, s, t, 0, y, 0, frame);
@@ -367,6 +374,7 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
   else if (o.def === 'bath.wc') toilet(p, g);
   else if (o.def === 'bath.basin') basinCabinet(p, g);
   else if (o.def === 'fan.exhaust') exhaust(p, g);
+  else if (o.def === 'bath.mirrorcab') mirrorCabinet(p, g);
   else if (o.def === 'fan.ceiling') {
     const sweep = num(p.sweep, 1200), rod = num(p.downrod, 300), mr = num(p.motorR, 100), mh = num(p.motorH, 80), cr = num(p.canopyR, 70);
     const top = ceilingMm, fm = tint(hex(p.color, '#e8e4dc'), 0.5);
