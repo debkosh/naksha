@@ -31,6 +31,9 @@ const picking = ref(false);
 const allKinds = catalogue.map((c) => c.id);
 const dialog = ref<'sync' | 'data' | 'room' | null>(null);
 const toast = ref('');
+/* coming to 3D from the Floor view shows the whole floor in 3D */
+const from3dFloor = ref(false);
+watch(() => st.view, (v, old) => { if (v === '3d') from3dFloor.value = old === 'floor'; });
 /* phones: an item is edited in a bottom sheet with the view pinned above it, and the page does not scroll */
 const mq = matchMedia('(max-width: 999px)');
 const phone = ref(mq.matches);
@@ -231,7 +234,7 @@ const syncLabel = computed(() => ({ off: 'Sync', err: 'Sync: error', busy: 'Sync
               <div v-else class="empty"><p>No rooms on this floor yet.</p><button class="btn pri" @click="dialog = 'room'">+ Add a room</button></div>
             </template>
             <FloorView v-else-if="st.view === 'floor'" @open="openRoom" />
-            <View3D v-else :sel-obj="selObj" @select="(id) => { selObj = id; if (id) tab = 'items'; }" @move="(id, at) => { moveItem(id, at); }" />
+            <View3D v-else :sel-obj="selObj" :whole-floor="from3dFloor" @select="(id) => { selObj = id; if (id) tab = 'items'; }" @move="(id, at) => { moveItem(id, at); }" />
             <div v-if="mode !== 'select'" class="modebar"><b>{{ mode === 'place' ? 'Placing an item' : drawing ? `Drawing ${drawing.name}` : 'Redrawing the outline' }}</b><button class="btn" @click="cancelMode">Cancel</button></div>
           </div>
         </section>

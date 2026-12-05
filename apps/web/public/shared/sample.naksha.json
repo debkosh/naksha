@@ -21,7 +21,7 @@
       "order": "V",
       "name": "Living room",
       "place": {
-        "x": 750,
+        "x": 6090,
         "y": 0,
         "rot": 0
       }
@@ -32,9 +32,9 @@
       "order": "k",
       "name": "Room 5",
       "place": {
-        "x": 3900,
-        "y": 0,
-        "rot": 0
+        "x": 6012,
+        "y": 2955,
+        "rot": 90
       }
     },
     {
@@ -43,9 +43,9 @@
       "order": "s",
       "name": "Common bathroom",
       "place": {
-        "x": 7820,
-        "y": 1950,
-        "rot": 0
+        "x": 9741,
+        "y": 2104,
+        "rot": 90
       }
     },
     {
@@ -54,8 +54,8 @@
       "order": "w",
       "name": "Guest bathroom",
       "place": {
-        "x": 11140,
-        "y": 1160,
+        "x": 5349,
+        "y": 2805,
         "rot": 0
       }
     }

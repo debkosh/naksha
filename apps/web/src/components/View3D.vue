@@ -15,10 +15,10 @@ import { cornerOf } from '../lib/plan';
  * tapped light is changed in the item panel.
  */
 const st = useStore();
-const props = defineProps<{ selObj: string | null }>();
+const props = defineProps<{ selObj: string | null; wholeFloor?: boolean }>();
 const emit = defineEmits<{ select: [id: string | null]; move: [id: string, at: { x: number; y: number }] }>();
 const host = ref<HTMLDivElement>();
-const whole = ref(false);
+const whole = ref(!!props.wholeFloor); // the whole floor (all its rooms where they sit), or just this room
 const night = ref(false);
 /** Move items: the camera is locked and dragging moves an item. Off: dragging moves the camera. */
 const moving = ref(false);
@@ -393,8 +393,9 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
 <template>
   <div ref="host" class="v3" :class="{ night, moving }">
     <div class="tb">
-      <button class="ic" :aria-pressed="whole" :title="whole ? 'Showing the whole floor' : 'Showing this room'" :aria-label="whole ? 'Whole floor' : 'This room'" @click="whole = !whole">
+      <button class="ic wide" :aria-pressed="whole" :title="whole ? 'Showing the whole floor: tap for just this room' : 'Showing this room: tap for the whole floor'" @click="whole = !whole">
         <svg viewBox="0 0 24 24" aria-hidden="true"><template v-if="whole"><rect x="3" y="4" width="8" height="7" /><rect x="13" y="4" width="8" height="7" /><rect x="3" y="13" width="18" height="7" /></template><rect v-else x="4" y="5" width="16" height="14" /></svg>
+        <span>{{ whole ? 'Floor' : 'Room' }}</span>
       </button>
       <button class="ic" title="Look from above" aria-label="Look from above" @click="frame(false)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5z" /><path d="M3 14l9 5 9-5" /></svg></button>
       <button class="ic" title="Eye level from a corner; press again for the next corner" aria-label="Look from inside" @click="frame(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button>
@@ -422,6 +423,7 @@ watch(moving, (m) => { if (controls) controls.enabled = !m; });
 .tb { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 2; background: var(--paper); border: 1px solid var(--line); border-radius: 11px; padding: 2px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .ic { width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ic.wide { width: auto; padding: 0 9px 0 7px; gap: 4px; font: 600 12px Inter, sans-serif; }
 .ic[aria-pressed=true] { background: var(--blue); color: #fff; }
 /* narrow screens: the tools run down the right edge, clear of the view switch */
 @media (max-width: 479px) { .tb { flex-direction: column; } .ic { width: 38px; height: 38px; } }
