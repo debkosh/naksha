@@ -1,0 +1,54 @@
+{
+  "id": "bath.handshower",
+  "version": 1,
+  "name": "Hand shower",
+  "category": "bathroom",
+  "tags": [
+    "bathroom",
+    "fixture"
+  ],
+  "params": {
+    "elev": {
+      "type": "length",
+      "default": 1100,
+      "min": 500,
+      "max": 1800,
+      "label": "Holder height",
+      "step": 10
+    },
+    "color": {
+      "type": "color",
+      "default": "#d6d8db",
+      "label": "Finish"
+    }
+  },
+  "mount": {
+    "surface": "wall",
+    "anchor": "edge",
+    "rotations": [
+      0,
+      90,
+      180,
+      270
+    ]
+  },
+  "plan": {
+    "footprint": {
+      "rect": {
+        "w": "60",
+        "d": "70"
+      }
+    },
+    "symbol": "storage"
+  },
+  "body": {
+    "height": "230",
+    "elev": "elev - 200"
+  },
+  "presets": {
+    "on-holder": {
+      "label": "Hand shower on a wall holder",
+      "params": {}
+    }
+  }
+}

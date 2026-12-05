@@ -365,6 +365,12 @@ function wallTap(p: Record<string, unknown>, g: THREE.Group, s: Shape) {
   rod(g, 14, new THREE.Vector3(0, y, z0 + 8), new THREE.Vector3(0, y - 20, z0 + reach), m); // the spout
   box(g, 30, 16, 70, 0, y + 25, z0 + 60, m); // the lever on top
 }
+function handShower(p: Record<string, unknown>, g: THREE.Group, s: Shape) {
+  const y = num(p.elev, 1100), z0 = wallZ(s), m = chrome(p);
+  box(g, 30, 40, 30, 0, y, z0 + 15, m); // the holder
+  box(g, 32, 160, 26, 0, y - 60, z0 + 45, m); // the handle, resting in it
+  box(g, 58, 90, 30, 0, y + 50, z0 + 50, m); // the head
+}
 const MIRROR = new THREE.MeshStandardMaterial({ color: 0xd3dde4, metalness: 0.25, roughness: 0.08 });
 function exhaust(p: Record<string, unknown>, g: THREE.Group) {
   const s = num(p.size, 300), t = num(p.thickness, 120), y = num(p.elev, 1800) + s / 2, frame = tint(hex(p.color, '#f1f0ec'), 0.5);
@@ -406,6 +412,7 @@ export function buildItem(o: Item, ceilingMm: number, spin: THREE.Object3D[], li
   else if (o.def === 'bath.shower') showerHead(p, g, o.local);
   else if (o.def === 'bath.mixer') showerMixer(p, g, o.local);
   else if (o.def === 'bath.tap') wallTap(p, g, o.local);
+  else if (o.def === 'bath.handshower') handShower(p, g, o.local);
   else if (o.def === 'fan.ceiling') {
     const sweep = num(p.sweep, 1200), rod = num(p.downrod, 300), mr = num(p.motorR, 100), mh = num(p.motorH, 80), cr = num(p.canopyR, 70);
     const top = ceilingMm, fm = tint(hex(p.color, '#e8e4dc'), 0.5);
