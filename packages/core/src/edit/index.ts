@@ -137,6 +137,13 @@ export function addSegment(p: Project, wall: Id, kind: SegmentKind, opts: Partia
   if (opts.lengthMm != null) setReading(p, { kind: 'segment', id: s.id }, opts.lengthMm);
   return s;
 }
+/** Change a piece's kind; what only the old kind had (swing, sill, top) goes, and the new kind's usual values come in. */
+export function setSegmentKind(p: Project, seg: Id, kind: SegmentKind) {
+  const s = p.segments.find((x) => x.id === seg);
+  if (!s || s.kind === kind) return;
+  delete s.swing; delete s.hinge; delete s.sillMm; delete s.topMm;
+  Object.assign(s, { kind }, defaultsFor(kind));
+}
 const stripLen = <T extends { lengthMm?: Mm }>(o: T) => { const { lengthMm: _l, ...r } = o; return r; };
 function defaultsFor(kind: SegmentKind): Partial<Segment> {
   switch (kind) {

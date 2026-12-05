@@ -304,7 +304,7 @@ const MAT_CHROME = new THREE.MeshStandardMaterial({ color: 0xd9dcdf, metalness: 
 /* bathroom: local frame as for furniture, the wall behind at −z, the front at +z */
 function toilet(p: Record<string, unknown>, g: THREE.Group) {
   const w = num(p.width, 370), d = num(p.depth, 660), h = num(p.height, 760), sh = num(p.seatH, 400);
-  const china = tint(hex(p.color, '#f4f3ef'), 0.25), back = -d / 2, tankD = 170;
+  const china = tint(hex(p.color, '#f4f3ef'), 0.25), back = -d / 2, tankD = num(p.tankD, 170);
   box(g, w * 0.78, sh - 140, d - tankD - 120, 0, (sh - 140) / 2, back + tankD + (d - tankD - 120) / 2, china); // the foot, narrower
   box(g, w, 120, d - tankD + 20, 0, sh - 85, back + tankD - 20 + (d - tankD + 20) / 2, china); // the bowl
   box(g, w - 6, 22, d - tankD - 10, 0, sh - 14, back + tankD + (d - tankD - 10) / 2, tint('#fbfbf9', 0.2)); // seat and lid

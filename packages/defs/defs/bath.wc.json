@@ -17,14 +17,14 @@
     },
     "depth": {
       "type": "length",
-      "default": 660,
+      "default": 650,
       "min": 500,
       "max": 800,
       "label": "Depth, wall to front"
     },
     "height": {
       "type": "length",
-      "default": 760,
+      "default": 756,
       "min": 600,
       "max": 900,
       "label": "Height (top of tank)"
@@ -35,6 +35,13 @@
       "min": 350,
       "max": 480,
       "label": "Seat height"
+    },
+    "tankD": {
+      "type": "length",
+      "default": 160,
+      "min": 100,
+      "max": 300,
+      "label": "Tank depth"
     },
     "color": {
       "type": "color",
@@ -78,7 +85,11 @@
   "presets": {
     "one-piece": {
       "label": "Toilet, one-piece (as in the photo)",
-      "params": {}
+      "params": {
+        "depth": 650,
+        "height": 756,
+        "tankD": 160
+      }
     }
   }
 }

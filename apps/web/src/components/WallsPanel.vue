@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, watch } from 'vue';
-import { addSegment, flipSegments, formatLength, moveSegment, removeSegment, runThrough, setReading, targetKey, type Issue, type SegmentKind } from '@debkosh/naksha-core';
+import { addSegment, flipSegments, formatLength, moveSegment, removeSegment, runThrough, setSegmentKind, setReading, targetKey, type Issue, type SegmentKind } from '@debkosh/naksha-core';
 import { ref } from 'vue';
 import { useStore } from '../lib/store';
 import { cornerOf } from '../lib/plan';
@@ -110,7 +110,7 @@ watch(() => props.selWall, async (id) => {
       <div v-if="r.segs.length" class="parts">
         <div v-for="(s, k) in r.segs" :key="s.sg.id" class="seg">
           <div class="row">
-            <select :value="s.sg.kind" aria-label="Piece type" @change="segSet(s.sg.id, { kind: ($event.target as HTMLSelectElement).value })">
+            <select :value="s.sg.kind" aria-label="Piece type" @change="st.edit((p) => setSegmentKind(p, s.sg.id, ($event.target as HTMLSelectElement).value as SegmentKind))">
               <option v-for="t in KINDS" :key="t.k" :value="t.k">{{ t.label }}</option>
             </select>
             <LenInput :value="s.reading" :unit="u" :placeholder="ph(s.val)" :tone="s.val?.source" label="Piece length" @commit="(mm) => setSeg(s.sg.id, mm)" />
@@ -123,7 +123,7 @@ watch(() => props.selWall, async (id) => {
               <span class="seg2" role="group" aria-label="Swing"><button v-for="d in ['in', 'out']" :key="d" :aria-pressed="(s.sg.swing ?? 'in') === d" @click.stop="segSet(s.sg.id, { swing: d })">{{ d }}</button></span>
             </template>
             <template v-if="s.sg.kind === 'window'"><span class="from">sill</span><LenInput :value="s.sg.sillMm" :unit="u" label="Sill height" @commit="(mm) => segField(s.sg.id, 'sillMm', mm)" /></template>
-            <span class="from">top</span><LenInput :value="s.sg.topMm" :unit="u" label="Top above floor" @commit="(mm) => segField(s.sg.id, 'topMm', mm)" />
+            <span class="from">top from floor</span><LenInput :value="s.sg.topMm" :unit="u" label="Top above floor" @commit="(mm) => segField(s.sg.id, 'topMm', mm)" />
           </div>
         </div>
         <p class="note">In order from corner {{ r.name.split('–')[0] }}. <button class="link" @click.stop="st.edit((p) => flipSegments(p, r.w.id))">⇄ Flip order</button></p>

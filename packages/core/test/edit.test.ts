@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  addLevel, addObject, addRoom, addSegment, check, counterIds, flipSegments, fromRecords, importRoomSketch, layout, lSides, moveObject,
+  addLevel, addObject, addRoom, addSegment, setSegmentKind, check, counterIds, flipSegments, fromRecords, importRoomSketch, layout, lSides, moveObject,
   newHome, pose, rectSides, removeLevel, removeRoom, roomView, setIdFactory, setReading, solve, straighten, toRecords, updateObject, canonicalJSON, type RSFile,
 } from '../src/index.js';
 import { registry, rules } from './helpers.js';
@@ -93,5 +93,17 @@ describe('records', () => {
     const sortAll = (x: typeof p) => ({ ...x, ...Object.fromEntries((['levels', 'rooms', 'walls', 'segments', 'measurements', 'objects'] as const).map((k) => [k, [...x[k]].sort((a, b) => (a.id < b.id ? -1 : 1))])) });
     expect(canonicalJSON(homes[0])).toBe(canonicalJSON(sortAll(p)));
     expect(check(homes[0]!, rules).every((f) => f.ok)).toBe(true);
+  });
+
+  it('changing a piece to another kind resets what belonged to the old kind', () => {
+    const h = newHome('k');
+    const r = addRoom(h, h.levels[0]!.id, 'R', rectSides(3000, 2000), { measured: true });
+    const w = h.walls.find((x) => x.parent === r.id)!;
+    const s = addSegment(h, w.id, 'wall');
+    setSegmentKind(h, s.id, 'door');
+    expect(h.segments.find((x) => x.id === s.id)).toMatchObject({ kind: 'door', swing: 'in', hinge: 'start', topMm: 2130 });
+    setSegmentKind(h, s.id, 'wall');
+    const back = h.segments.find((x) => x.id === s.id)!;
+    expect([back.swing, back.hinge, back.topMm]).toEqual([undefined, undefined, undefined]);
   });
 });
